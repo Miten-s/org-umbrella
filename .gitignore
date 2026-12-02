@@ -30,3 +30,6 @@ lims-role-migration-*.md
 
 # Browser-automation scratch output (console logs, snapshots, screenshots)
 .playwright-mcp/
+
+# Local collected copies of service .env files — secrets, never commit
+env-copies/

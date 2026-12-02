@@ -51,6 +51,9 @@ export interface LimsSampleTest {
 
 export interface LimsSample {
   status?: string;
+  expectedStatus?: string | null;
+  sopNumber?: string | null;
+  inspectionPlan?: { id: string; inspectionId?: string; name?: string } | null;
   id: string;
   /** @deprecated compatibility shim — read `id`. */
   _id: string;
@@ -87,6 +90,8 @@ export interface LimsSample {
 }
 
 export interface LimsSamplePayload {
+  inspectionPlan?: string;
+  sopNumber?: string;
   idText?: string;
   sampleName: string;
   project?: string;

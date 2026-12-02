@@ -2,6 +2,7 @@ import {
   IsArray,
   IsBoolean,
   IsDateString,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -12,6 +13,7 @@ import {
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ParameterValueDto } from "./commercial.dto";
+import { FINAL_STATUSES, STEP_STATUSES } from "../utils/approval-workflow";
 
 /** Instruments, Parts, Calibrations and Inspection Plans. */
 
@@ -24,6 +26,8 @@ export class MaintenanceRowDto {
 
 export class PersonnelRowDto {
   @IsOptional() @IsString() @MaxLength(50) inspectionType?: string;
+  @IsOptional() @IsIn(STEP_STATUSES) inspectionStatus?: string;
+  @IsOptional() @IsInt() orderNo?: number;
   @IsOptional() @IsUUID("4") person?: string;
   @IsOptional() @IsUUID("all") role?: string;
 }
@@ -31,6 +35,7 @@ export class PersonnelRowDto {
 // ─── Instruments ────────────────────────────────────────────────────────────
 
 export class CreateInstrumentDto {
+  @IsOptional() @IsUUID("4") inspectionPlan?: string;
   @IsOptional() @IsString() @MaxLength(100) instrumentId?: string;
 
   @IsString() @IsNotEmpty() @MaxLength(200) name!: string;
@@ -66,6 +71,7 @@ export class CreateInstrumentDto {
 }
 
 export class UpdateInstrumentDto {
+  @IsOptional() @IsUUID("4") inspectionPlan?: string;
   @IsOptional() @IsString() @MaxLength(100) instrumentId?: string;
   @IsOptional() @IsString() @MaxLength(200) name?: string;
   @IsOptional() @IsString() description?: string;
@@ -211,6 +217,8 @@ export class UpdateCalibrationDto {
 // ─── Inspection Plans ───────────────────────────────────────────────────────
 
 export class CreateInspectionPlanDto {
+  @IsOptional() @IsIn(FINAL_STATUSES) inspectionFor?: string;
+  @IsOptional() @IsBoolean() eSign?: boolean;
   @IsOptional() @IsString() @MaxLength(100) inspectionId?: string;
 
   @IsString() @IsNotEmpty() @MaxLength(200) name!: string;
@@ -228,6 +236,8 @@ export class CreateInspectionPlanDto {
 }
 
 export class UpdateInspectionPlanDto {
+  @IsOptional() @IsIn(FINAL_STATUSES) inspectionFor?: string;
+  @IsOptional() @IsBoolean() eSign?: boolean;
   @IsOptional() @IsString() @MaxLength(100) inspectionId?: string;
   @IsOptional() @IsString() @MaxLength(200) name?: string;
   @IsOptional() @IsString() @MaxLength(50) inspectionType?: string;

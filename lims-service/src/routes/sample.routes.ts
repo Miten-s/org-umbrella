@@ -11,8 +11,12 @@ import TestWindow from "../models/test-window.model";
 import {
   buildCrudRouter,
   buildCrudService,
-  CrudConfig
+  CrudConfig,
+  groupWhere
 } from "../utils/crud-factory";
+import { Request, Response } from "express";
+import asyncHandler from "../middlewares/error.middleware";
+import { buildSampleView } from "../services/sample-view.service";
 import {
   CreateSampleDto,
   SampleComponentsQueryDto,
@@ -26,6 +30,13 @@ import Test from "../models/test.model";
 import { evaluateAndAudit } from "../services/result-evaluation.service";
 import { assignSampleTests } from "../services/sample-tests.service";
 import { sequelize } from "../configs/db.sequelize";
+import { withApprovalWorkflow } from "../services/approval-crud";
+import { isReleased } from "../utils/approval-workflow";
+import {
+  cancelPendingSignOffs,
+  startApproval,
+  workflowTable
+} from "../services/approval-workflow.service";
 
 /** Samples — 10k a day. `sampleId` is locked, always server-generated. Test Windows are NOT
  * nested — their own endpoint, since rewriting the whole grid on each save doesn't hold at volume. */
@@ -175,6 +186,39 @@ export const sampleConfig: CrudConfig<Sample> = {
   // Edit/View-only.
   listExcludeRelations: ["testWindows", "tests"],
 
+  // Only finished (Authorized/Approved/Reviewed) Lab Setup can be used on a sample.
+  validatePayload: async (payload, transaction, existing) => {
+    const checks = [
+      {
+        key: "specification",
+        column: "specificationId",
+        model: Specification,
+        label: "Specification"
+      },
+      {
+        key: "testGroup",
+        column: "testGroupId",
+        model: TestGroup,
+        label: "Test Group"
+      }
+    ] as const;
+    for (const check of checks) {
+      const id = payload[check.key];
+      if (!id || id === existing?.get(check.column)) continue;
+      const row = await (check.model as any).findByPk(id, {
+        attributes: ["id", "name", "status"],
+        transaction
+      });
+      if (row && !isReleased(row.status))
+        throw Object.assign(
+          new Error(
+            `${check.label} "${row.name}" is ${row.status} — only Authorized/Approved ones can be used on a sample.`
+          ),
+          { statusCode: 400 }
+        );
+    }
+  },
+
   // `testTemplates: {analysisId, sourceTestGroupId?}[]` → one Test (+ result rows) per template, in this save's transaction.
   afterSave: async (args) => {
     await assignSampleTests(args);
@@ -187,7 +231,7 @@ export const sampleConfig: CrudConfig<Sample> = {
   }
 };
 
-const service = buildCrudService(sampleConfig);
+const service = buildCrudService(withApprovalWorkflow(sampleConfig, "sample"));
 
 const router = buildCrudRouter({
   service,
@@ -197,6 +241,26 @@ const router = buildCrudRouter({
   updateDto: UpdateSampleDto,
   hasAttachments: true
 });
+
+router.get(
+  "/:id/view",
+  authorize("SAMPLE", "VIEW"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const access = req.access!;
+    const data = await buildSampleView({
+      sampleId: req.params.id as string,
+      limsUserId: access.limsUserId,
+      where: groupWhere(Sample, {
+        accessGroupIds: access.accessGroupIds,
+        homeGroupId: access.homeGroupId,
+        operateAll: access.operateAll,
+        resolved: true
+      }) as Record<string, unknown>
+    });
+    if (!data) return res.status(404).json({ message: "Sample not found" });
+    res.status(200).json({ data });
+  })
+);
 
 // Before the cancel routes so "/components" never reads as an id.
 router.post(
@@ -209,5 +273,25 @@ router.post(
 export default attachCancelRoutes(router, {
   model: Sample,
   permissionEntity: "SAMPLE",
-  entityName: "Sample"
+  entityName: "Sample",
+  afterTransition: async ({ id, action, req }) => {
+    const table = workflowTable("sample");
+    if (action === "CANCEL") {
+      await cancelPendingSignOffs(table, id, req.user?.id ?? "system");
+    } else {
+      const sample = await Sample.findByPk(id, {
+        attributes: ["id", "inspectionPlanId"]
+      });
+      await sequelize.transaction((transaction) =>
+        startApproval({
+          table,
+          recordId: id,
+          planId: sample?.inspectionPlanId ?? null,
+          actor: { id: req.user?.id ?? "system", fullName: req.user?.fullName },
+          reason: (req.body as { changeReason?: string })?.changeReason,
+          transaction
+        })
+      );
+    }
+  }
 });

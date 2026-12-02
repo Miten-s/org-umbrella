@@ -155,6 +155,12 @@ export interface CrudConfig<M extends Model> {
     changeReason?: string;
   }) => Promise<void>;
   defaultSortBy?: string;
+  /** Runs inside the duplicate transaction for each new copy (after its children). */
+  afterDuplicate?: (args: {
+    record: Record<string, any>;
+    ctx: CrudContext;
+    transaction: Transaction;
+  }) => Promise<void>;
   /** Mutate/derive the payload before create. Runs in the same transaction as the rest of
    * the create — pass it through to any atomic read-then-write (e.g. a per-parent counter). */
   beforeCreate?: (
@@ -1452,6 +1458,13 @@ export const buildCrudService = <M extends Model>(config: CrudConfig<M>) => {
               );
             }
           }
+
+          if (config.afterDuplicate)
+            await config.afterDuplicate({
+              record: row!.toJSON(),
+              ctx,
+              transaction
+            });
 
           await writeAudit({
             entityName,

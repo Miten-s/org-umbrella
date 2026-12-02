@@ -6,7 +6,7 @@ import { fetchLimsTestGroupOptions } from "@/pages/lims/test-groups/LimsTestGrou
 export const TEMPLATE_PREFIX = "tt:";
 export const GROUP_PREFIX = "tg:";
 
-/** Approved Test Templates and Test Groups in one searchable dropdown. */
+/** Authorized/Approved Test Templates and Test Groups in one searchable dropdown. */
 export const useTestSourceOptions = (args: {
   search: string;
   enabled?: boolean;
@@ -20,7 +20,7 @@ export const useTestSourceOptions = (args: {
     fetchPage: async (page, signal) => {
       const [templates, groups] = await Promise.all([
         fetchApprovedLimsAnalysisOptions(page, signal),
-        fetchLimsTestGroupOptions(page, signal)
+        fetchLimsTestGroupOptions(page, signal, true)
       ]);
       return {
         options: [

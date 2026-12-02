@@ -106,6 +106,7 @@ export class UpdateAnalysisDto {
 // ─── Test Groups ────────────────────────────────────────────────────────────
 
 export class CreateTestGroupDto {
+  @IsOptional() @IsUUID("4") inspectionPlan?: string;
   @IsOptional() @IsString() @MaxLength(100) testGroupId?: string;
   @IsString() @IsNotEmpty() @MaxLength(200) name!: string;
   @IsOptional() @IsString() description?: string;
@@ -119,6 +120,7 @@ export class CreateTestGroupDto {
 }
 
 export class UpdateTestGroupDto {
+  @IsOptional() @IsUUID("4") inspectionPlan?: string;
   @IsOptional() @IsString() @MaxLength(100) testGroupId?: string;
   @IsOptional() @IsString() @MaxLength(200) name?: string;
   @IsOptional() @IsString() description?: string;
@@ -136,6 +138,7 @@ export class UpdateTestGroupDto {
 // ─── Specifications ─────────────────────────────────────────────────────────
 
 export class CreateSpecificationDto {
+  @IsOptional() @IsUUID("4") inspectionPlan?: string;
   @IsOptional() @IsString() @MaxLength(100) specId?: string;
   @IsString() @IsNotEmpty() @MaxLength(200) name!: string;
   @IsOptional() @IsString() description?: string;
@@ -149,6 +152,7 @@ export class CreateSpecificationDto {
 }
 
 export class UpdateSpecificationDto {
+  @IsOptional() @IsUUID("4") inspectionPlan?: string;
   @IsOptional() @IsString() @MaxLength(100) specId?: string;
   @IsOptional() @IsString() @MaxLength(200) name?: string;
   @IsOptional() @IsString() description?: string;

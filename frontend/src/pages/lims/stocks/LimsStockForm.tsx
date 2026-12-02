@@ -34,6 +34,7 @@ import type {
   LimsRef,
   LimsParameterValue
 } from "./LimsStock.types";
+import InspectionPlanField from "@/pages/lims/approvals/InspectionPlanField";
 
 /** "copy" renders like "create" except the business ID starts blank (stays EDITABLE —
  * `applyBusinessId` only mints when empty). Attachments hidden: the batch save is JSON-only. */
@@ -96,6 +97,7 @@ const LimsStockForm = ({
       stockName: initialData?.stockName ?? "",
       stockType: initialData?.stockType?.id ?? "",
       group: initialData?.group?.id ?? "",
+      inspectionPlan: initialData?.inspectionPlan?.id ?? "",
       operator: initialData?.operator?.id ?? "",
       defaultLocation: initialData?.defaultLocation?.id ?? "",
       preferredSupplier: initialData?.preferredSupplier?.id ?? "",
@@ -217,6 +219,11 @@ const LimsStockForm = ({
               )}
             />
           </div>
+          <InspectionPlanField
+            control={control}
+            disabled={isReadOnly}
+            initial={initialData?.inspectionPlan}
+          />
           <div className="min-w-0">
             <Label required={false}>{t("limsGroup")}</Label>
             <Controller

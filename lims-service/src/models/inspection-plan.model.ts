@@ -6,6 +6,8 @@ import { sequelize } from "../configs/db.sequelize";
  */
 export interface IInspectionPlan {
   id?: string;
+  inspectionFor?: string | null;
+  eSign?: boolean | null;
   inspectionId: string;
   name: string;
   description?: string | null;
@@ -23,6 +25,8 @@ export class InspectionPlan
   implements IInspectionPlan
 {
   public id!: string;
+  public inspectionFor!: string | null;
+  public eSign!: boolean | null;
   public inspectionId!: string;
   public name!: string;
   public description!: string | null;
@@ -41,6 +45,18 @@ InspectionPlan.init(
       type: DataTypes.UUID,
       primaryKey: true,
       defaultValue: DataTypes.UUIDV4
+    },
+    inspectionFor: {
+      type: DataTypes.STRING(30),
+      allowNull: false,
+      defaultValue: "Approved",
+      field: "inspection_for"
+    },
+    eSign: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+      field: "e_sign"
     },
     inspectionId: {
       type: DataTypes.STRING(100),

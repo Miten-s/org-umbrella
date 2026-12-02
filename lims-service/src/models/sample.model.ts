@@ -7,6 +7,9 @@ import { sequelize } from "../configs/db.sequelize";
  */
 export interface ISample {
   id?: string;
+  expectedStatus?: string | null;
+  inspectionPlanId?: string | null;
+  sopNumber?: string | null;
   sampleId: string;
   idNumeric?: string | number | null;
   idText?: string | null;
@@ -43,6 +46,9 @@ export interface ISample {
 
 export class Sample extends Model<ISample> implements ISample {
   public id!: string;
+  public expectedStatus!: string | null;
+  public inspectionPlanId!: string | null;
+  public sopNumber!: string | null;
   public sampleId!: string;
   public idNumeric!: string | number | null;
   public idText!: string | null;
@@ -81,6 +87,21 @@ Sample.init(
       type: DataTypes.UUID,
       primaryKey: true,
       defaultValue: DataTypes.UUIDV4
+    },
+    expectedStatus: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+      field: "expected_status"
+    },
+    inspectionPlanId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: "inspection_plan_id"
+    },
+    sopNumber: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+      field: "sop_number"
     },
     sampleId: {
       type: DataTypes.STRING(100),
@@ -157,9 +178,9 @@ Sample.init(
       field: "field_layout"
     },
     status: {
-      type: DataTypes.STRING(20),
+      type: DataTypes.STRING(30),
       allowNull: false,
-      defaultValue: "Open"
+      defaultValue: "In-Process"
     },
     result: { type: DataTypes.STRING(10), allowNull: true },
     cancelledAt: {

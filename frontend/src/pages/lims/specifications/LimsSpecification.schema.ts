@@ -3,6 +3,7 @@ import type { LimsLimitRow } from "./LimsSpecification.types";
 
 /** Rule 3: friendly, inline validation mirroring the server's rules. */
 export const limsSpecificationSchema = z.object({
+  inspectionPlan: z.string().optional(),
   specId: z.string().min(1, "This field is required").max(150),
   name: z.string().min(1, "This field is required").max(150),
   group: z.string().max(500).optional(),

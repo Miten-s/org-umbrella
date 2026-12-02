@@ -6,7 +6,7 @@ import AnalysisComponent from "../models/analysis-component.model";
 import Phrase from "../models/phrase.model";
 import PhraseEntry from "../models/phrase-entry.model";
 import { COMPONENT_TYPES } from "../configs/component-types";
-import { APPROVED_ENTRY_KEY } from "../utils/approval-status";
+import { isReleased } from "../utils/approval-workflow";
 
 type Row = Record<string, any>;
 
@@ -146,10 +146,9 @@ export const validateSpecLimits = async (
     // Only newly-added rows must come from an Approved template; an existing row whose
     // template was superseded later doesn't block unrelated edits.
     const isNew = !storedComponentIds.has(row.componentId);
-    const status = (analysis as any).approvalStatus?.phraseEntryId;
-    if (isNew && (analysis.isDeleted || status !== APPROVED_ENTRY_KEY))
+    if (isNew && (analysis.isDeleted || !isReleased(analysis.status)))
       throw reject(
-        `"${analysis.name}" is not an Approved Test Template — only Approved templates can be added.`
+        `"${analysis.name}" is not an Authorized Test Template — only Authorized/Approved templates can be added.`
       );
 
     row.analysisId = analysis.id;

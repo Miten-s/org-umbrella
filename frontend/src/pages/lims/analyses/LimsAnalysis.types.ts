@@ -32,7 +32,8 @@ export interface LimsAnalysis {
   analysisId?: string;
   name?: string;
   analysisType?: LimsRef | null;
-  approvalStatus?: LimsRef | null;
+  status?: string;
+  expectedStatus?: string | null;
   group?: LimsRef | null;
   inspectionPlan?: LimsRef | null;
   sopReference?: string;
@@ -48,7 +49,6 @@ export interface LimsAnalysisPayload {
   analysisId: string;
   name: string;
   analysisType?: string;
-  approvalStatus?: string;
   group?: string;
   inspectionPlan?: string;
   sopReference?: string;

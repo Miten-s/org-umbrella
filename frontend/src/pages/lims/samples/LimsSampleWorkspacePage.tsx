@@ -6,7 +6,12 @@ import {
   useSyncExternalStore
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearchParams
+} from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import RecordWorkspace from "@/components/data/RecordWorkspace";
 import { ALL_SECTIONS } from "@/components/data/recordPage";
@@ -32,6 +37,7 @@ import LimsSampleForm from "./LimsSampleForm";
 import { createBulkTestsStore } from "./sampleBulkStore";
 import { slotOfPending } from "./sampleTests";
 import SampleTestsResultsGrid from "./SampleTestsResultsGrid";
+import ApprovalPanel from "@/pages/lims/approvals/ApprovalPanel";
 import { saveSampleComponentChanges } from "./sampleComponents.api";
 import { NEW_SAMPLE, workspaceUrl } from "./sampleRoutes";
 
@@ -304,13 +310,31 @@ const Workspace = ({
                 data-section="approvals"
                 className={`${shows("approvals") ? "" : "hidden"} rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900`}
               >
-                <h2 className="mb-3 text-base font-semibold">
-                  {t("workspaceTabApprovals")}
-                </h2>
-                <EmptyState
-                  title={t("workspaceApprovalsTitle")}
-                  message={t("workspaceApprovalsBody")}
-                />
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h2 className="text-base font-semibold">
+                    {t("workspaceTabApprovals")}
+                  </h2>
+                  {sample ? (
+                    <Link
+                      to={PageUrl.LIMSSampleView.path.replace(":id", sample.id)}
+                      className="text-sm text-brand-600 hover:underline dark:text-brand-400"
+                    >
+                      {t("approvalOpenSampleView")}
+                    </Link>
+                  ) : null}
+                </div>
+                {sample ? (
+                  <ApprovalPanel
+                    table="sample"
+                    recordId={sample.id}
+                    onSigned={onReload}
+                  />
+                ) : (
+                  <EmptyState
+                    title={t("workspaceApprovalsTitle")}
+                    message={t("workspaceApprovalsBody")}
+                  />
+                )}
               </section>
 
               {sample ? (

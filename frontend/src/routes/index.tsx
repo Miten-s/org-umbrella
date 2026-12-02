@@ -114,6 +114,12 @@ const LIMSSamplesBulkPage = lazy(
 const LIMSSampleWorkspacePage = lazy(
   () => import("../pages/lims/samples/LimsSampleWorkspacePage")
 );
+const LIMSSampleViewPage = lazy(
+  () => import("../pages/lims/samples/LimsSampleViewPage")
+);
+const LIMSMyApprovalsPage = lazy(
+  () => import("../pages/lims/approvals/MyApprovalsPage")
+);
 const LIMSTestsPage = lazy(() => import("../pages/lims/tests"));
 const LIMSResultsPage = lazy(() => import("../pages/lims/results"));
 const LIMSSchedulersPage = lazy(() => import("../pages/lims/schedulers"));
@@ -288,6 +294,16 @@ const LIMS_ROUTES: [
     PageUrl.LIMSSampleWorkspace,
     LIMS_PERMISSIONS.VIEW_SAMPLE,
     <LIMSSampleWorkspacePage />
+  ],
+  [
+    PageUrl.LIMSSampleView,
+    LIMS_PERMISSIONS.VIEW_SAMPLE,
+    <LIMSSampleViewPage />
+  ],
+  [
+    PageUrl.LIMSMyApprovals,
+    LIMS_PERMISSIONS.VIEW_INSPECTION_PLAN,
+    <LIMSMyApprovalsPage />
   ],
   [PageUrl.LIMSTests, LIMS_PERMISSIONS.VIEW_TEST, <LIMSTestsPage />],
   [

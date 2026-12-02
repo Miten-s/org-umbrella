@@ -7,6 +7,7 @@ const toNumber = (value: unknown) =>
 
 /** Rule 3: friendly, inline validation mirroring the server's rules. */
 const limsStockBaseSchema = z.object({
+  inspectionPlan: z.string().optional(),
   stockId: z.string().min(1, "This field is required").max(150),
   stockName: z.string().min(1, "This field is required").max(150),
   stockType: z.string().max(500).optional(),

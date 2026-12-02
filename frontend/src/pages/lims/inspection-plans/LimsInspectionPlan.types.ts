@@ -7,6 +7,8 @@ export interface LimsRef {
 
 export interface LimsPersonnelRow extends Record<string, unknown> {
   inspectionType?: string | number;
+  orderNo?: number;
+  inspectionStatus?: string;
   person?: string | number;
   role?: string | number;
 }
@@ -18,6 +20,8 @@ export interface LimsInspectionPlan {
   inspectionId?: string;
   name?: string;
   inspectionType?: string;
+  inspectionFor?: string;
+  eSign?: boolean;
   group?: LimsRef | null;
   description?: string;
   details?: string;
@@ -31,6 +35,8 @@ export interface LimsInspectionPlanPayload {
   inspectionId: string;
   name: string;
   inspectionType?: string;
+  inspectionFor?: string;
+  eSign?: boolean;
   group?: string;
   description?: string;
   details?: string;

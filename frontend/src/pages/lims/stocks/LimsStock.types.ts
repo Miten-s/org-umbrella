@@ -25,6 +25,9 @@ export interface LimsStock {
   stockName?: string;
   stockType?: LimsRef | null;
   group?: LimsRef | null;
+  status?: string;
+  expectedStatus?: string | null;
+  inspectionPlan?: { id: string; inspectionId?: string; name?: string } | null;
   operator?: LimsRef | null;
   defaultLocation?: LimsRef | null;
   preferredSupplier?: LimsRef | null;
@@ -48,6 +51,7 @@ export interface LimsStockPayload {
   stockName: string;
   stockType?: string;
   group?: string;
+  inspectionPlan?: string;
   operator?: string;
   defaultLocation?: string;
   preferredSupplier?: string;

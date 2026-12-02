@@ -15,6 +15,7 @@ import {
   CreateInstrumentDto,
   UpdateInstrumentDto
 } from "../dtos/instrument.dto";
+import { withApprovalWorkflow } from "../services/approval-crud";
 
 /** Instruments, with their Parameters and Maintenance grids nested. */
 export const instrumentConfig: CrudConfig<Instrument> = {
@@ -113,7 +114,9 @@ export const instrumentConfig: CrudConfig<Instrument> = {
   ]
 };
 
-const service = buildCrudService(instrumentConfig);
+const service = buildCrudService(
+  withApprovalWorkflow(instrumentConfig, "instrument")
+);
 
 export default buildCrudRouter({
   service,

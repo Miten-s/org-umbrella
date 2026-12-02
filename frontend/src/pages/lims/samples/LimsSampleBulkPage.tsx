@@ -35,7 +35,7 @@ import { fetchLimsLocationOptions } from "@/pages/lims/locations/LimsLocation.ap
 import { fetchLimsGroupOptions } from "@/pages/lims/groups/LimsGroup.api";
 import { fetchLimsStockBatchOptions } from "@/pages/lims/stock-batches/LimsStockBatch.api";
 import { useSampleTypeOptions } from "@/pages/lims/phrases/LimsPhrase.queries";
-import { useLimsSpecificationOptions } from "@/pages/lims/specifications/LimsSpecification.queries";
+import { useReleasedLimsSpecificationOptions } from "@/pages/lims/specifications/LimsSpecification.queries";
 import { useLimsLocationOptions } from "@/pages/lims/locations/LimsLocation.queries";
 import { useLimsGroupOptions } from "@/pages/lims/groups/LimsGroup.queries";
 import { useLimsStockBatchOptions } from "@/pages/lims/stock-batches/LimsStockBatch.queries";
@@ -259,7 +259,7 @@ const SampleBulkWorkspacePage = () => {
         label: t("limsSpecification"),
         section: general,
         type: "ref",
-        useOptions: useLimsSpecificationOptions,
+        useOptions: useReleasedLimsSpecificationOptions,
         search: fetchLimsSpecificationOptions,
         get: (r) => r.specification?.id ?? "",
         refLabel: (r) => r.specification?.name ?? ""

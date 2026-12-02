@@ -102,6 +102,8 @@ export class TestWindowRowDto {
 // ─── Samples ────────────────────────────────────────────────────────────────
 // `sampleId` is absent by design — always server-generated, never client-set.
 export class CreateSampleDto {
+  @IsOptional() @IsUUID("4") inspectionPlan?: string;
+  @IsOptional() @IsString() @MaxLength(100) sopNumber?: string;
   @IsOptional() @IsString() @MaxLength(255) idText?: string;
   @IsOptional() @IsString() @MaxLength(200) sampleName?: string;
   @IsOptional() @IsUUID("4") lot?: string;
