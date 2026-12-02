@@ -5,6 +5,7 @@ import type { TFunction } from "i18next";
 import { removedColumn } from "@/components/data/cells/removedColumn";
 import { refLabel } from "@/utils/refLabel";
 import type { LimsInstrument } from "./LimsInstrument.types";
+import { approvalStatusColumns } from "@/pages/lims/approvals/approvalColumns";
 
 /** Column factory (STANDARDS.md §8). */
 export const getLimsInstrumentColumns = ({
@@ -76,5 +77,6 @@ export const getLimsInstrumentColumns = ({
       <TruncateCell value={params.value} />
     )
   },
+  ...approvalStatusColumns<LimsInstrument>(t, "approvalStatus"),
   ...(includeRemoved ? [removedColumn<LimsInstrument>(t)] : [])
 ];

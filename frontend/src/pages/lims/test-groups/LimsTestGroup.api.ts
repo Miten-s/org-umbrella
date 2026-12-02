@@ -48,14 +48,17 @@ export const fetchLimsTestGroupList = async (
 };
 
 /** Options for other modules selecting this entity. */
+/** `released` limits the list to Authorized/Approved ones — what a Sample may use. */
 export const fetchLimsTestGroupOptions = async (
   args: { search: string; page: number },
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  released = false
 ) => {
   const params: ServerListParams = {
     page: args.page,
     limit: 20,
-    search: args.search || undefined
+    search: args.search || undefined,
+    ...(released ? { filters: { released: "1" } } : {})
   };
   const response = await limsApi.get(ROUTE, {
     params: buildServerParams(params),

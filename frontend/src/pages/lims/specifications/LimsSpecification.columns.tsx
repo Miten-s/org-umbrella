@@ -4,6 +4,7 @@ import type { ColDef, ICellRendererParams } from "ag-grid-community";
 import type { TFunction } from "i18next";
 import { removedColumn } from "@/components/data/cells/removedColumn";
 import type { LimsSpecification, LimsRef } from "./LimsSpecification.types";
+import { approvalStatusColumns } from "@/pages/lims/approvals/approvalColumns";
 
 const refLabel = (ref: LimsRef | null | undefined) => ref?.name ?? "";
 
@@ -59,5 +60,6 @@ export const getLimsSpecificationColumns = ({
       <TruncateCell value={params.value} />
     )
   },
+  ...approvalStatusColumns<LimsSpecification>(t),
   ...(includeRemoved ? [removedColumn<LimsSpecification>(t)] : [])
 ];

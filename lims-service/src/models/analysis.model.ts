@@ -6,6 +6,8 @@ import { sequelize } from "../configs/db.sequelize";
  */
 export interface IAnalysis {
   id?: string;
+  status?: string | null;
+  expectedStatus?: string | null;
   analysisId: string;
   name: string;
   analysisTypeId?: string | null;
@@ -23,6 +25,8 @@ export interface IAnalysis {
 
 export class Analysis extends Model<IAnalysis> implements IAnalysis {
   public id!: string;
+  public status!: string | null;
+  public expectedStatus!: string | null;
   public analysisId!: string;
   public name!: string;
   public analysisTypeId!: string | null;
@@ -44,6 +48,16 @@ Analysis.init(
       type: DataTypes.UUID,
       primaryKey: true,
       defaultValue: DataTypes.UUIDV4
+    },
+    status: {
+      type: DataTypes.STRING(30),
+      allowNull: false,
+      defaultValue: "Authorized"
+    },
+    expectedStatus: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+      field: "expected_status"
     },
     analysisId: {
       type: DataTypes.STRING(100),

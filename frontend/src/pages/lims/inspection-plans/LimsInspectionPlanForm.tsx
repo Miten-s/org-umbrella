@@ -29,6 +29,10 @@ import type {
   LimsRef,
   LimsPersonnelRow
 } from "./LimsInspectionPlan.types";
+import {
+  FINAL_STATUSES,
+  STEP_STATUSES
+} from "@/pages/lims/approvals/approvalStatus";
 
 /** "copy" renders like "create" except the business ID starts blank (stays EDITABLE —
  * `applyBusinessId` only mints when empty, otherwise honors what the user typed). */
@@ -107,6 +111,8 @@ const LimsInspectionPlanForm = ({
       inspectionId: mode === "copy" ? "" : (initialData?.inspectionId ?? ""),
       name: initialData?.name ?? "",
       inspectionType: initialData?.inspectionType ?? "",
+      inspectionFor: initialData?.inspectionFor ?? "Approved",
+      eSign: initialData?.eSign ? "Yes" : "No",
       group: initialData?.group?.id ?? "",
       description: initialData?.description ?? "",
       details: initialData?.details ?? ""
@@ -173,7 +179,11 @@ const LimsInspectionPlanForm = ({
               (onUnchanged ?? onClose)();
               return;
             }
-            onSubmit({ ...values, personnel: personnel.map(keepChosenEntry) });
+            onSubmit({
+              ...values,
+              eSign: values.eSign === "Yes",
+              personnel: personnel.map(keepChosenEntry)
+            });
           },
           () => onInvalid?.("details")
         )}
@@ -213,6 +223,46 @@ const LimsInspectionPlanForm = ({
                     { label: "Linear", value: "Linear" }
                   ]}
                   placeholder={t("select", { entity: t("limsInspectionType") })}
+                />
+              )}
+            />
+          </div>
+          <div className="min-w-0">
+            <Label>{t("approvalInspectionFor")}</Label>
+            <Controller
+              name="inspectionFor"
+              control={control}
+              render={({ field }) => (
+                <SelectDropdown
+                  value={field.value ?? ""}
+                  onChange={field.onChange}
+                  disabled={isReadOnly}
+                  options={FINAL_STATUSES.map((value) => ({
+                    label: value,
+                    value
+                  }))}
+                  placeholder={t("select", {
+                    entity: t("approvalInspectionFor")
+                  })}
+                />
+              )}
+            />
+          </div>
+          <div className="min-w-0">
+            <Label>{t("approvalESign")}</Label>
+            <Controller
+              name="eSign"
+              control={control}
+              render={({ field }) => (
+                <SelectDropdown
+                  value={field.value ?? "No"}
+                  onChange={field.onChange}
+                  disabled={isReadOnly}
+                  options={[
+                    { label: t("yes"), value: "Yes" },
+                    { label: t("no"), value: "No" }
+                  ]}
+                  placeholder={t("select", { entity: t("approvalESign") })}
                 />
               )}
             />
@@ -265,9 +315,22 @@ const LimsInspectionPlanForm = ({
           <SubFormGrid<LimsPersonnelRow>
             label={t("limsPersonnel")}
             rows={personnel}
-            onChange={setPersonnel}
+            onChange={(rows) =>
+              setPersonnel(rows.map((row, i) => ({ ...row, orderNo: i + 1 })))
+            }
             disabled={isReadOnly}
+            newRow={() => ({ inspectionStatus: "Approved" })}
+            validateRow={(row) =>
+              row.inspectionStatus ? undefined : t("approvalStepRequired")
+            }
             columns={[
+              {
+                key: "orderNo",
+                header: t("approvalOrderNo"),
+                type: "number",
+                readOnly: () => true,
+                className: "w-20"
+              },
               {
                 key: "inspectionType",
                 header: t("limsInspectionEntryType"),
@@ -298,6 +361,16 @@ const LimsInspectionPlanForm = ({
                 type: "async-select",
                 useOptions: useLimsRoleOptions,
                 readOnly: (row) => row.inspectionType !== "Role"
+              },
+              {
+                key: "inspectionStatus",
+                header: t("approvalInspectionStatus"),
+                tooltip: t("approvalInspectionStatusHint"),
+                type: "select",
+                options: STEP_STATUSES.map((value) => ({
+                  label: value,
+                  value
+                }))
               }
             ]}
           />

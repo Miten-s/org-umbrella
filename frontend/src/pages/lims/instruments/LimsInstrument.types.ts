@@ -33,6 +33,9 @@ export interface LimsInstrument {
   measurementType?: LimsRef | null;
   status?: LimsRef | null;
   group?: LimsRef | null;
+  approvalStatus?: string;
+  expectedStatus?: string | null;
+  inspectionPlan?: { id: string; inspectionId?: string; name?: string } | null;
   location?: LimsRef | null;
   supplier?: LimsRef | null;
   dateInstalled?: string;
@@ -59,6 +62,7 @@ export interface LimsInstrumentPayload {
   measurementType?: string;
   status?: string;
   group?: string;
+  inspectionPlan?: string;
   location?: string;
   supplier?: string;
   dateInstalled?: string;

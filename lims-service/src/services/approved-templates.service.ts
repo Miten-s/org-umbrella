@@ -1,7 +1,7 @@
 import { Op, Transaction } from "sequelize";
 import Analysis from "../models/analysis.model";
 import PhraseEntry from "../models/phrase-entry.model";
-import { APPROVED_ENTRY_KEY } from "../utils/approval-status";
+import { isReleased } from "../utils/approval-workflow";
 
 const reject = (message: string) =>
   Object.assign(new Error(message), { statusCode: 400 });
@@ -35,11 +35,10 @@ export const assertTemplatesAssignable = async (
     if (seen.has(id))
       throw reject(`"${analysis.name}" is added more than once.`);
     seen.add(id);
-    const approved =
-      (analysis as any).approvalStatus?.phraseEntryId === APPROVED_ENTRY_KEY;
+    const approved = isReleased(analysis.status);
     if (!alreadyAttached.has(id) && !approved)
       throw reject(
-        `"${analysis.name}" is not Approved — only Approved Test Templates can be added.`
+        `"${analysis.name}" is not Authorized — only Authorized/Approved Test Templates can be added.`
       );
   }
 };

@@ -21,12 +21,7 @@ export const fetchLimsAnalysisById = async (
   return (response.data?.data ?? response.data) as LimsAnalysis;
 };
 const DATA_KEYS = ["analyses", "data"];
-const RELATION_KEYS = [
-  "group",
-  "analysisType",
-  "inspectionPlan",
-  "approvalStatus"
-];
+const RELATION_KEYS = ["group", "analysisType", "inspectionPlan"];
 
 export const fetchLimsAnalysisList = async (
   includeRemoved: boolean,
@@ -70,7 +65,7 @@ export const fetchLimsAnalysisOptions = async (
   );
 };
 
-/** Only Approved analyses — for pickers that may only offer an approved method. */
+/** Only Authorized/Approved analyses — for pickers that may only offer a released method. */
 export const fetchApprovedLimsAnalysisOptions = async (
   args: { search: string; page: number },
   signal?: AbortSignal
@@ -79,7 +74,7 @@ export const fetchApprovedLimsAnalysisOptions = async (
     page: args.page,
     limit: 20,
     search: args.search || undefined,
-    filters: { approvalStatus: "Approved" }
+    filters: { released: "1" }
   };
   const response = await limsApi.get(ROUTE, {
     params: buildServerParams(params),

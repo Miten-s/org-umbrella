@@ -25,6 +25,9 @@ export interface LimsTestGroup {
   name: string;
   description?: string;
   group?: LimsRef | null;
+  status?: string;
+  expectedStatus?: string | null;
+  inspectionPlan?: { id: string; inspectionId?: string; name?: string } | null;
   tests?: LimsTestRow[];
   isRemoved?: boolean;
   modifiedOn?: string | null;
@@ -36,6 +39,7 @@ export interface LimsTestGroupPayload {
   name: string;
   description?: string;
   group?: string;
+  inspectionPlan?: string;
   tests?: LimsTestRow[];
   changeReason?: string;
 }

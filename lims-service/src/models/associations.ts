@@ -43,6 +43,7 @@ import Test from "./test.model";
 import Result from "./result.model";
 import Scheduler from "./scheduler.model";
 import TestWindow from "./test-window.model";
+import Inspector from "./inspector.model";
 
 /** All model associations, registered once at boot — circular references make declaring
  * them at import time load-order-sensitive. `as` aliases must match `<Entity>.types.ts` field names. */
@@ -421,6 +422,19 @@ export const registerAssociations = () => {
     as: "analysis",
     foreignKey: "analysisId"
   });
+
+  // ─── Approval workflow ───────────────────────────────────────────────────
+  for (const model of [Specification, TestGroup, Stock, Instrument, Sample]) {
+    (model as any).belongsTo(InspectionPlan, {
+      as: "inspectionPlan",
+      foreignKey: "inspectionPlanId"
+    });
+  }
+  Inspector.belongsTo(InspectionPlan, {
+    as: "inspectionPlan",
+    foreignKey: "inspectionPlanId"
+  });
+  Inspector.belongsTo(LimsUser, { as: "person", foreignKey: "personId" });
 };
 
 export default registerAssociations;

@@ -322,6 +322,11 @@ export const useNavItems = (): NavItem[] => {
                 permissions: [LIMS_PERMISSIONS.VIEW_INSPECTION_PLAN]
               },
               {
+                name: t("approvalMyApprovals"),
+                path: PageUrl.LIMSMyApprovals.path,
+                permissions: [LIMS_PERMISSIONS.VIEW_INSPECTION_PLAN]
+              },
+              {
                 name: t("limsAnalyses"),
                 path: PageUrl.LIMSAnalyses.path,
                 permissions: [LIMS_PERMISSIONS.VIEW_ANALYSIS]

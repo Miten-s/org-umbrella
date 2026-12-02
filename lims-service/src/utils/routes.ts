@@ -30,6 +30,7 @@ const API_ROUTES = {
   INSTRUMENT_PARTS: "/lims-instrument-parts",
   CALIBRATIONS: "/lims-calibrations",
   INSPECTION_PLANS: "/lims-inspection-plans",
+  APPROVALS: "/lims-approvals",
   ANALYSES: "/lims-analyses",
   TEST_GROUPS: "/lims-test-groups",
   SAMPLE_TEMPLATES: "/lims-sample-templates",

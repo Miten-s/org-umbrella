@@ -26,6 +26,7 @@ import type {
   LimsRef,
   LimsLimitRow
 } from "./LimsSpecification.types";
+import InspectionPlanField from "@/pages/lims/approvals/InspectionPlanField";
 
 /** "copy" renders like "create" except the business ID starts blank (stays EDITABLE —
  * `applyBusinessId` only mints when empty). Attachments hidden: the batch save is JSON-only. */
@@ -105,6 +106,7 @@ const LimsSpecificationForm = ({
       specId: mode === "copy" ? "" : (initialData?.specId ?? ""),
       name: initialData?.name ?? "",
       group: initialData?.group?.id ?? "",
+      inspectionPlan: initialData?.inspectionPlan?.id ?? "",
       description: initialData?.description ?? ""
     }),
     [initialData, mode]
@@ -218,6 +220,11 @@ const LimsSpecificationForm = ({
         >
           {text("specId", t("limsSpecId"), true, "text")}
           {text("name", t("name"), true, "text")}
+          <InspectionPlanField
+            control={control}
+            disabled={isReadOnly}
+            initial={initialData?.inspectionPlan}
+          />
           <div className="min-w-0">
             <Label required={false}>{t("limsGroup")}</Label>
             <Controller

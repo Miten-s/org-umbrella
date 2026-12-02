@@ -4,6 +4,8 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import RecordWorkspace from "@/components/data/RecordWorkspace";
 import RecordInfoPanel from "@/components/lims/RecordInfoPanel";
+import ApprovalPanel from "@/pages/lims/approvals/ApprovalPanel";
+import type { ApprovalTable } from "@/pages/lims/approvals/approvalStatus";
 import { useWorkspaceTab } from "@/components/data/useWorkspaceTab";
 import { ConfirmDialog } from "@/components/data/ConfirmDialog";
 import type { PageFormProps } from "@/components/data/pageForm";
@@ -46,6 +48,8 @@ export interface ModuleWorkspaceConfig<T, P> {
   updatePermission: string;
   /** The record's group name, shown with created/modified info. */
   groupOf?: (record: T) => string | undefined;
+  /** Shows the Inspection Plan approval panel for saved records. */
+  approvalTable?: ApprovalTable;
 }
 
 const FORM_ID = "module-workspace-form";
@@ -189,6 +193,18 @@ function Workspace<T extends { id: string }, P>({
                 else setPending({ payload, files });
               }}
             />
+            {record && !isNew && config.approvalTable ? (
+              <section className="mt-6 border-t border-gray-200 pt-6 dark:border-gray-800">
+                <h2 className="mb-3 text-base font-semibold">
+                  {t("workspaceTabApprovals")}
+                </h2>
+                <ApprovalPanel
+                  table={config.approvalTable}
+                  recordId={(record as { id: string }).id}
+                  onSigned={onReload}
+                />
+              </section>
+            ) : null}
             {record && !isNew ? (
               <RecordInfoPanel
                 route={config.apiRoute}

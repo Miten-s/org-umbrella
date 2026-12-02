@@ -7,6 +7,9 @@ import { sequelize } from "../configs/db.sequelize";
  */
 export interface IInstrument {
   id?: string;
+  approvalStatus?: string | null;
+  expectedStatus?: string | null;
+  inspectionPlanId?: string | null;
   instrumentId: string;
   name: string;
   description?: string | null;
@@ -33,6 +36,9 @@ export interface IInstrument {
 
 export class Instrument extends Model<IInstrument> implements IInstrument {
   public id!: string;
+  public approvalStatus!: string | null;
+  public expectedStatus!: string | null;
+  public inspectionPlanId!: string | null;
   public instrumentId!: string;
   public name!: string;
   public description!: string | null;
@@ -63,6 +69,22 @@ Instrument.init(
       type: DataTypes.UUID,
       primaryKey: true,
       defaultValue: DataTypes.UUIDV4
+    },
+    approvalStatus: {
+      type: DataTypes.STRING(30),
+      allowNull: false,
+      defaultValue: "Authorized",
+      field: "approval_status"
+    },
+    expectedStatus: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+      field: "expected_status"
+    },
+    inspectionPlanId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: "inspection_plan_id"
     },
     instrumentId: {
       type: DataTypes.STRING(100),

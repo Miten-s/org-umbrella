@@ -2,6 +2,7 @@ import { z } from "zod";
 
 /** Rule 3: friendly, inline validation mirroring the server's rules. */
 export const limsInstrumentSchema = z.object({
+  inspectionPlan: z.string().optional(),
   instrumentId: z.string().min(1, "This field is required").max(150),
   name: z.string().min(1, "This field is required").max(150),
   type: z.string().max(500).optional(),

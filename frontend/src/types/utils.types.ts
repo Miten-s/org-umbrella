@@ -362,6 +362,16 @@ export const PageUrl: PageUrlType = {
     matchPattern: /^\/lims\/samples\/(?!bulk$)[^/]+$/i,
     pageTitle: "Samples"
   },
+  LIMSSampleView: {
+    path: "/lims/samples/:id/view",
+    matchPattern: /^\/lims\/samples\/[^/]+\/view$/i,
+    pageTitle: "Sample View"
+  },
+  LIMSMyApprovals: {
+    path: "/lims/my-approvals",
+    matchPattern: /^\/lims\/my-approvals$/i,
+    pageTitle: "My Approvals"
+  },
   LIMSSamplesBulk: {
     path: "/lims/samples/bulk",
     matchPattern: /^\/lims\/samples\/bulk$/i,

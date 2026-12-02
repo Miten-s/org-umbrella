@@ -6,6 +6,9 @@ import { sequelize } from "../configs/db.sequelize";
  */
 export interface ISpecification {
   id?: string;
+  status?: string | null;
+  expectedStatus?: string | null;
+  inspectionPlanId?: string | null;
   specId: string;
   name: string;
   description?: string | null;
@@ -21,6 +24,9 @@ export class Specification
   implements ISpecification
 {
   public id!: string;
+  public status!: string | null;
+  public expectedStatus!: string | null;
+  public inspectionPlanId!: string | null;
   public specId!: string;
   public name!: string;
   public description!: string | null;
@@ -37,6 +43,21 @@ Specification.init(
       type: DataTypes.UUID,
       primaryKey: true,
       defaultValue: DataTypes.UUIDV4
+    },
+    status: {
+      type: DataTypes.STRING(30),
+      allowNull: false,
+      defaultValue: "Authorized"
+    },
+    expectedStatus: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+      field: "expected_status"
+    },
+    inspectionPlanId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: "inspection_plan_id"
     },
     specId: {
       type: DataTypes.STRING(100),
