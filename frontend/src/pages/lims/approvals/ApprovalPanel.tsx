@@ -196,7 +196,9 @@ const ApprovalPanel = ({
           >
             {showHistory ? t("approvalHideHistory") : t("approvalShowHistory")}
           </button>
-          {showHistory ? <div className="mt-2">{rowsTable(history)}</div> : null}
+          {showHistory ? (
+            <div className="mt-2">{rowsTable(history)}</div>
+          ) : null}
         </div>
       ) : null}
 
@@ -245,7 +247,9 @@ const ApprovalPanel = ({
               loading={saving}
               onClick={() => void submit()}
             >
-              {action === "approve" ? t("approvalApprove") : t("approvalReject")}
+              {action === "approve"
+                ? t("approvalApprove")
+                : t("approvalReject")}
             </Button>
           </div>
         </div>

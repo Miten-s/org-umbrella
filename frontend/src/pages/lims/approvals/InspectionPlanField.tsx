@@ -1,4 +1,9 @@
-import { Controller, type Control, type FieldValues, type Path } from "react-hook-form";
+import {
+  Controller,
+  type Control,
+  type FieldValues,
+  type Path
+} from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import Label from "@/components/common/form/Label";
 import AsyncSelect from "@/components/data/AsyncSelect";

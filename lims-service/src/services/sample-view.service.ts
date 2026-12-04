@@ -18,7 +18,9 @@ const specLine = (limit: SpecLimit | undefined, unit: string | null) => {
   if (limit.min && limit.max) return `${limit.min} – ${limit.max}${u}`;
   if (limit.min) return `NLT ${limit.min}${u}`;
   if (limit.max) return `NMT ${limit.max}${u}`;
-  return limit.text || limit.phrase || limit.boolean || limit.calculation || null;
+  return (
+    limit.text || limit.phrase || limit.boolean || limit.calculation || null
+  );
 };
 
 /** "Individual Sample View": the whole sample, every test's components in order, and signatures. */
@@ -64,7 +66,14 @@ export const buildSampleView = async (params: {
       isDeleted: false,
       status: { [Op.ne]: "Cancelled" }
     } as any,
-    attributes: ["id", "testId", "testName", "analysisId", "repeatNumber", "result"],
+    attributes: [
+      "id",
+      "testId",
+      "testName",
+      "analysisId",
+      "repeatNumber",
+      "result"
+    ],
     order: [["createdAt", "ASC"]]
   });
   const windows = tests.length

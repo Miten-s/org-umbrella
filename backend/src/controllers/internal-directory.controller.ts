@@ -125,11 +125,17 @@ export const lookupRoles = asyncHandler(
 export const verifyUserPassword = asyncHandler(
   async (req: Request, res: Response): Promise<void> => {
     const { userId, password } = req.body ?? {};
-    if (typeof userId !== "string" || typeof password !== "string" || !password) {
+    if (
+      typeof userId !== "string" ||
+      typeof password !== "string" ||
+      !password
+    ) {
       res.status(200).json({ valid: false });
       return;
     }
-    const user = await User.findByPk(userId, { attributes: ["id", "password"] });
+    const user = await User.findByPk(userId, {
+      attributes: ["id", "password"]
+    });
     const valid = Boolean(
       user?.password && (await bcrypt.compare(password, user.password))
     );

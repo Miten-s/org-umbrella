@@ -41,7 +41,6 @@ export const analysisConfig: CrudConfig<Analysis> = {
     inspectionPlan: "inspectionPlanId"
   },
 
-
   normalizePayload: normalizeComponents,
   validatePayload: validateComponents,
 
