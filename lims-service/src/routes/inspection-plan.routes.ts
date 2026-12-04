@@ -42,15 +42,20 @@ export const inspectionPlanConfig: CrudConfig<InspectionPlan> = {
   relationFields: { group: "groupId" },
 
   // A row names a person OR a role, never both — the entry type decides which one is kept.
+  // Order No follows the grid's row order, starting at 1.
   normalizePayload: (payload) => {
     if (!Array.isArray(payload.personnel)) return payload;
     return {
       ...payload,
-      personnel: payload.personnel.map((row: Record<string, any>) => {
-        if (row?.inspectionType === "User") return { ...row, role: null };
-        if (row?.inspectionType === "Role") return { ...row, person: null };
-        return row;
-      })
+      personnel: payload.personnel.map(
+        (row: Record<string, any>, index: number) => {
+          const ordered = { ...row, orderNo: index + 1 };
+          if (row?.inspectionType === "User") return { ...ordered, role: null };
+          if (row?.inspectionType === "Role")
+            return { ...ordered, person: null };
+          return ordered;
+        }
+      )
     };
   },
 
@@ -62,7 +67,13 @@ export const inspectionPlanConfig: CrudConfig<InspectionPlan> = {
       field: "personnel",
       model: InspectionPersonnel,
       foreignKey: "inspectionPlanId",
-      fields: ["inspectionType", "personId", "roleId"],
+      fields: [
+        "inspectionType",
+        "personId",
+        "roleId",
+        "orderNo",
+        "inspectionStatus"
+      ],
       // The grid names them after the thing; the columns are `<name>Id`.
       relationFields: { person: "personId", role: "roleId" }
     }

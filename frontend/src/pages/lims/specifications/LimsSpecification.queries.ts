@@ -29,6 +29,20 @@ export const limsSpecificationKeys = {
 };
 
 /** Consumed by other modules selecting this entity. */
+export const useReleasedLimsSpecificationOptions = (args: {
+  search: string;
+  enabled?: boolean;
+  selectedValues?: string[];
+}) =>
+  useAsyncOptions({
+    queryKey: [...limsSpecificationKeys.options, "released"],
+    fetchPage: (page, signal) =>
+      fetchLimsSpecificationOptions(page, signal, true),
+    search: args.search,
+    enabled: args.enabled,
+    selectedValues: args.selectedValues
+  });
+
 export const useLimsSpecificationOptions = (args: {
   search: string;
   enabled?: boolean;

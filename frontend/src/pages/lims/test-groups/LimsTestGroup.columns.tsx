@@ -9,6 +9,7 @@ import type {
   LimsTestRow,
   LimsRef
 } from "./LimsTestGroup.types";
+import { approvalStatusColumns } from "@/pages/lims/approvals/approvalColumns";
 
 const refLabel = (ref: LimsRef | null | undefined) => ref?.name ?? "";
 
@@ -66,5 +67,6 @@ export const getLimsTestGroupColumns = ({
       <TruncateCell value={params.value} />
     )
   },
+  ...approvalStatusColumns<LimsTestGroup>(t),
   ...(includeRemoved ? [removedColumn<LimsTestGroup>(t)] : [])
 ];

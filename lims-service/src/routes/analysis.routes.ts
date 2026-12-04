@@ -2,18 +2,17 @@ import Analysis from "../models/analysis.model";
 import AnalysisComponent from "../models/analysis-component.model";
 import Group from "../models/group.model";
 import PhraseEntry from "../models/phrase-entry.model";
-import InspectionPlan from "../models/inspection-plan.model";
 import {
   buildCrudRouter,
   buildCrudService,
   CrudConfig
 } from "../utils/crud-factory";
 import { CreateAnalysisDto, UpdateAnalysisDto } from "../dtos/analytical.dto";
-import { approvalStatusWhere, defaultToDraft } from "../utils/approval-status";
 import {
   normalizeComponents,
   validateComponents
 } from "../services/test-template-components.service";
+import { withApprovalWorkflow } from "../services/approval-crud";
 
 /** Test Templates (the `Analysis` model), with the Component grid nested. */
 export const analysisConfig: CrudConfig<Analysis> = {
@@ -34,33 +33,16 @@ export const analysisConfig: CrudConfig<Analysis> = {
       attributes: ["id", "phraseEntryId", "name"],
       required: false
     },
-    {
-      model: PhraseEntry,
-      as: "approvalStatus",
-      attributes: ["id", "phraseEntryId", "name"],
-      required: false
-    },
-    {
-      model: InspectionPlan,
-      as: "inspectionPlan",
-      attributes: ["id", "inspectionId", "name"],
-      required: false
-    },
     { model: AnalysisComponent, as: "components", required: false }
   ],
   relationFields: {
     group: "groupId",
     analysisType: "analysisTypeId",
-    approvalStatus: "approvalStatusId",
     inspectionPlan: "inspectionPlanId"
   },
 
-  // `filter[approvalStatus]=Approved` — pickers that may only offer approved methods.
-  customFilters: { approvalStatus: approvalStatusWhere },
-
   normalizePayload: normalizeComponents,
   validatePayload: validateComponents,
-  beforeCreate: defaultToDraft,
 
   // The list column only shows a count (LimsAnalysis.columns.tsx:
   // `components?.length`) — no row content needed for the list at all.
@@ -92,7 +74,9 @@ export const analysisConfig: CrudConfig<Analysis> = {
   ]
 };
 
-const service = buildCrudService(analysisConfig);
+const service = buildCrudService(
+  withApprovalWorkflow(analysisConfig, "analysis")
+);
 
 export default buildCrudRouter({
   service,

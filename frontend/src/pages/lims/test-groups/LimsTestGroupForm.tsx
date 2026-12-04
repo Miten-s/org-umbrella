@@ -25,6 +25,7 @@ import type {
   LimsTestGroupPayload,
   LimsRef
 } from "./LimsTestGroup.types";
+import InspectionPlanField from "@/pages/lims/approvals/InspectionPlanField";
 
 /** "copy" renders like "create" except the business ID starts blank (stays EDITABLE —
  * `applyBusinessId` only mints when empty, otherwise honors what the user typed). */
@@ -95,7 +96,8 @@ const LimsTestGroupForm = ({
       testGroupId: mode === "copy" ? "" : (initialData?.testGroupId ?? ""),
       name: initialData?.name ?? "",
       description: initialData?.description ?? "",
-      group: initialData?.group?.id ?? ""
+      group: initialData?.group?.id ?? "",
+      inspectionPlan: initialData?.inspectionPlan?.id ?? ""
     }),
     [initialData, mode]
   );
@@ -208,6 +210,11 @@ const LimsTestGroupForm = ({
             />
           </div>
 
+          <InspectionPlanField
+            control={control}
+            disabled={isReadOnly}
+            initial={initialData?.inspectionPlan}
+          />
           <div className="min-w-0">
             <Label>{t("limsGroup")}</Label>
             <Controller

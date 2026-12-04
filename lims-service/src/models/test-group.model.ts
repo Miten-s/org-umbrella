@@ -6,6 +6,9 @@ import { sequelize } from "../configs/db.sequelize";
  */
 export interface ITestGroup {
   id?: string;
+  status?: string | null;
+  expectedStatus?: string | null;
+  inspectionPlanId?: string | null;
   testGroupId: string;
   name: string;
   description?: string | null;
@@ -18,6 +21,9 @@ export interface ITestGroup {
 
 export class TestGroup extends Model<ITestGroup> implements ITestGroup {
   public id!: string;
+  public status!: string | null;
+  public expectedStatus!: string | null;
+  public inspectionPlanId!: string | null;
   public testGroupId!: string;
   public name!: string;
   public description!: string | null;
@@ -34,6 +40,21 @@ TestGroup.init(
       type: DataTypes.UUID,
       primaryKey: true,
       defaultValue: DataTypes.UUIDV4
+    },
+    status: {
+      type: DataTypes.STRING(30),
+      allowNull: false,
+      defaultValue: "Authorized"
+    },
+    expectedStatus: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+      field: "expected_status"
+    },
+    inspectionPlanId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: "inspection_plan_id"
     },
     testGroupId: {
       type: DataTypes.STRING(100),

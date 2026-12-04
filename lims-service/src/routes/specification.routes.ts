@@ -12,6 +12,7 @@ import {
   UpdateSpecificationDto
 } from "../dtos/analytical.dto";
 import { validateSpecLimits } from "../services/spec-limits.service";
+import { withApprovalWorkflow } from "../services/approval-crud";
 
 /** Specifications and their limit rows — a snapshot of Test Template components. */
 export const specificationConfig: CrudConfig<Specification> = {
@@ -88,7 +89,9 @@ export const specificationConfig: CrudConfig<Specification> = {
   ]
 };
 
-const service = buildCrudService(specificationConfig);
+const service = buildCrudService(
+  withApprovalWorkflow(specificationConfig, "specification")
+);
 
 export default buildCrudRouter({
   service,

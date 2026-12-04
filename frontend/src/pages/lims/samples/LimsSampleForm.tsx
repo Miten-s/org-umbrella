@@ -20,7 +20,7 @@ import { useAttachments } from "@/hooks/useAttachments";
 import { isPayloadEqual } from "@/lib/formChangeDetection";
 import { useLimsProjectOptions } from "@/pages/lims/projects/LimsProject.queries";
 import { useSampleTypeOptions } from "@/pages/lims/phrases/LimsPhrase.queries";
-import { useLimsSpecificationOptions } from "@/pages/lims/specifications/LimsSpecification.queries";
+import { useReleasedLimsSpecificationOptions } from "@/pages/lims/specifications/LimsSpecification.queries";
 import { useLimsLocationOptions } from "@/pages/lims/locations/LimsLocation.queries";
 import { useLimsGroupOptions } from "@/pages/lims/groups/LimsGroup.queries";
 import { useLimsStockBatchOptions } from "@/pages/lims/stock-batches/LimsStockBatch.queries";
@@ -37,6 +37,7 @@ import type {
   LimsRef,
   LimsTestWindowRow
 } from "./LimsSample.types";
+import InspectionPlanField from "@/pages/lims/approvals/InspectionPlanField";
 
 /** "copy" renders like "create" — sampleId/idNumeric are locked/server-generated either way,
  * so unlike a businessId-driven module there's no editable ID field to blank. */
@@ -149,6 +150,8 @@ const LimsSampleForm = ({
       project: initialData?.project?.id ?? "",
       sampleType: initialData?.sampleType?.id ?? "",
       specification: initialData?.specification?.id ?? "",
+      inspectionPlan: initialData?.inspectionPlan?.id ?? "",
+      sopNumber: initialData?.sopNumber ?? "",
       location: initialData?.location?.id ?? "",
       group: initialData?.group?.id ?? "",
       stockBatch: initialData?.stockBatch?.id ?? "",
@@ -324,6 +327,19 @@ const LimsSampleForm = ({
           </div>
           {text("idText", t("limsIdText"), false, "text")}
           {text("sampleName", t("limsSampleName"), true, "text")}
+          <InspectionPlanField
+            control={control}
+            disabled={isReadOnly}
+            initial={initialData?.inspectionPlan}
+          />
+          <div className="min-w-0">
+            <Label required={false}>{t("approvalSopNumber")}</Label>
+            <Input
+              {...register("sopNumber")}
+              disabled={isReadOnly}
+              className="dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+            />
+          </div>
           {shows("project") ? (
             <div className="min-w-0">
               <Label required={false}>
@@ -376,7 +392,7 @@ const LimsSampleForm = ({
                 control={control}
                 render={({ field }) => (
                   <AsyncSelect
-                    useOptions={useLimsSpecificationOptions}
+                    useOptions={useReleasedLimsSpecificationOptions}
                     value={field.value}
                     onChange={field.onChange}
                     disabled={isReadOnly}

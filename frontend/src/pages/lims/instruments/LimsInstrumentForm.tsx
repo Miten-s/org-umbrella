@@ -37,6 +37,7 @@ import type {
   LimsMaintenanceRow,
   LimsParameterValue
 } from "./LimsInstrument.types";
+import InspectionPlanField from "@/pages/lims/approvals/InspectionPlanField";
 
 /** "copy" renders like "create" except the business ID starts blank (stays EDITABLE —
  * `applyBusinessId` only mints when empty). Attachments hidden: the batch save is JSON-only. */
@@ -108,6 +109,7 @@ const LimsInstrumentForm = ({
       measurementType: initialData?.measurementType?.id ?? "",
       status: initialData?.status?.id ?? "",
       group: initialData?.group?.id ?? "",
+      inspectionPlan: initialData?.inspectionPlan?.id ?? "",
       location: initialData?.location?.id ?? "",
       supplier: initialData?.supplier?.id ?? "",
       dateInstalled: initialData?.dateInstalled ?? "",
@@ -296,6 +298,11 @@ const LimsInstrumentForm = ({
               )}
             />
           </div>
+          <InspectionPlanField
+            control={control}
+            disabled={isReadOnly}
+            initial={initialData?.inspectionPlan}
+          />
           <div className="min-w-0">
             <Label required={false}>{t("limsGroup")}</Label>
             <Controller

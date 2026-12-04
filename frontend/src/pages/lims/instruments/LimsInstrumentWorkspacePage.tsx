@@ -38,6 +38,7 @@ const config: ModuleWorkspaceConfig<LimsInstrument, LimsInstrumentPayload> = {
     [record.instrumentId, (record as { name?: string }).name]
       .filter(Boolean)
       .join(" · "),
+  approvalTable: "instrument",
   createPermission: LIMS_PERMISSIONS.CREATE_INSTRUMENT,
   updatePermission: LIMS_PERMISSIONS.UPDATE_INSTRUMENT,
   groupOf: (record) =>

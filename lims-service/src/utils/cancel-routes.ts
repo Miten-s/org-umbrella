@@ -16,9 +16,15 @@ export const attachCancelRoutes = <M extends Model>(
     model: ModelStatic<M>;
     permissionEntity: string;
     entityName: string;
+    /** Runs after the status change — Samples end or restart their approval here. */
+    afterTransition?: (args: {
+      id: string;
+      action: "CANCEL" | "REACTIVATE";
+      req: Request;
+    }) => Promise<void>;
   }
 ): Router => {
-  const { model, permissionEntity, entityName } = params;
+  const { model, permissionEntity, entityName, afterTransition } = params;
 
   const transition = (
     target: "Cancelled" | "Open",
@@ -61,6 +67,7 @@ export const attachCancelRoutes = <M extends Model>(
         { where: { id } as any }
       );
 
+      if (afterTransition) await afterTransition({ id, action, req });
       const after = await model.findByPk(id);
 
       await writeAudit({

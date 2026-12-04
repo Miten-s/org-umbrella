@@ -13,10 +13,7 @@ import ComponentRowsEditor from "./ComponentRowsEditor";
 import FormHeader from "@/components/data/FormHeader";
 import { validateComponentRows } from "./componentTypes";
 
-import {
-  useAnalysisTypeOptions,
-  useApprovalStatusOptions
-} from "@/pages/lims/phrases/LimsPhrase.queries";
+import { useAnalysisTypeOptions } from "@/pages/lims/phrases/LimsPhrase.queries";
 import { useLimsGroupOptions } from "@/pages/lims/groups/LimsGroup.queries";
 import { useLimsInspectionPlanOptions } from "@/pages/lims/inspection-plans/LimsInspectionPlan.queries";
 import { isPayloadEqual } from "@/lib/formChangeDetection";
@@ -107,9 +104,6 @@ const LimsAnalysisForm = ({
       analysisId: mode === "copy" ? "" : (initialData?.analysisId ?? ""),
       name: initialData?.name ?? "",
       analysisType: initialData?.analysisType?.id ?? "",
-      // A copy is a new template, so it starts as Draft (set by the server) like a create.
-      approvalStatus:
-        mode === "copy" ? "" : (initialData?.approvalStatus?.id ?? ""),
       group: initialData?.group?.id ?? "",
       inspectionPlan: initialData?.inspectionPlan?.id ?? "",
       sopReference: initialData?.sopReference ?? "",
@@ -241,31 +235,6 @@ const LimsAnalysisForm = ({
                   disabled={isReadOnly}
                   placeholder={t("select", { entity: t("limsAnalysisType") })}
                   initialSelectedOptions={seedOne(initialData?.analysisType)}
-                />
-              )}
-            />
-          </div>
-          <div className="min-w-0">
-            <Label required={false}>{t("limsApprovalStatus")}</Label>
-            <Controller
-              name="approvalStatus"
-              control={control}
-              render={({ field }) => (
-                <AsyncSelect
-                  useOptions={useApprovalStatusOptions}
-                  value={field.value}
-                  onChange={field.onChange}
-                  disabled={isReadOnly}
-                  placeholder={
-                    mode === "create" || mode === "copy"
-                      ? t("limsDraftByDefault")
-                      : t("select", { entity: t("limsApprovalStatus") })
-                  }
-                  initialSelectedOptions={
-                    mode === "copy"
-                      ? undefined
-                      : seedOne(initialData?.approvalStatus)
-                  }
                 />
               )}
             />

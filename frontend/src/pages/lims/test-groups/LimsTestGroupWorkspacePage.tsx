@@ -35,6 +35,7 @@ const config: ModuleWorkspaceConfig<LimsTestGroup, LimsTestGroupPayload> = {
   >["Form"],
   sections: ["limsTestList"],
   title: (record) => record.name,
+  approvalTable: "testGroup",
   createPermission: LIMS_PERMISSIONS.CREATE_TEST_GROUP,
   updatePermission: LIMS_PERMISSIONS.UPDATE_TEST_GROUP,
   groupOf: (record) =>

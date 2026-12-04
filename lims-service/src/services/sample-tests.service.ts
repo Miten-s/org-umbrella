@@ -6,12 +6,12 @@ import Test from "../models/test.model";
 import TestWindow from "../models/test-window.model";
 import { nextBusinessIds } from "../utils/business-id";
 import AuditLog from "../models/audit-log.model";
-import { APPROVED_ENTRY_KEY } from "../utils/approval-status";
 import { TEST_BUSINESS_ID } from "../configs/business-ids";
 import type { CrudContext } from "../utils/crud-factory";
 import { computeCalculations } from "../utils/formula";
 import { typeProblem } from "../utils/result-check";
 import { entityPickLabel } from "./entity-records.service";
+import { isReleased } from "../utils/approval-workflow";
 
 /** Keeps each multi-row INSERT well under Postgres' 65,535 bind-parameter limit. */
 const CHUNK = 1000;
@@ -114,9 +114,9 @@ export const assignSampleTests = async ({
   for (const id of toAddIds) {
     const analysis = byId.get(id);
     if (!analysis) throw reject("A selected Test Template no longer exists.");
-    if ((analysis as any).approvalStatus?.phraseEntryId !== APPROVED_ENTRY_KEY)
+    if (!isReleased(analysis.status))
       throw reject(
-        `"${analysis.name}" is not an Approved Test Template — only Approved templates can be assigned.`
+        `"${analysis.name}" is not an Authorized Test Template — only Authorized/Approved templates can be assigned.`
       );
   }
 

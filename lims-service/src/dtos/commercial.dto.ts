@@ -214,6 +214,7 @@ export class UpdateParameterDto {
 // ─── Stock ──────────────────────────────────────────────────────────────────
 
 export class CreateStockDto {
+  @IsOptional() @IsUUID("4") inspectionPlan?: string;
   @IsOptional() @IsString() @MaxLength(100) stockId?: string;
 
   @IsString() @IsNotEmpty() @MaxLength(200) stockName!: string;
@@ -243,6 +244,7 @@ export class CreateStockDto {
 }
 
 export class UpdateStockDto {
+  @IsOptional() @IsUUID("4") inspectionPlan?: string;
   @IsOptional() @IsString() @MaxLength(100) stockId?: string;
   @IsOptional() @IsString() @MaxLength(200) stockName?: string;
   @IsOptional() @IsUUID("4") stockType?: string;

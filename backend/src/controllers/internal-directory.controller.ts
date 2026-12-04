@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import bcrypt from "bcrypt";
 import { Op } from "sequelize";
 import asyncHandler from "../middlewares/error.middleware";
 import { User } from "../models/user.model";
@@ -117,5 +118,27 @@ export const lookupRoles = asyncHandler(
         permissionIds: (r.permissions ?? []).map((p) => p.id)
       }))
     });
+  }
+);
+
+/** E-signature for other services: does this password belong to this user? Never says why not. */
+export const verifyUserPassword = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+    const { userId, password } = req.body ?? {};
+    if (
+      typeof userId !== "string" ||
+      typeof password !== "string" ||
+      !password
+    ) {
+      res.status(200).json({ valid: false });
+      return;
+    }
+    const user = await User.findByPk(userId, {
+      attributes: ["id", "password"]
+    });
+    const valid = Boolean(
+      user?.password && (await bcrypt.compare(password, user.password))
+    );
+    res.status(200).json({ valid });
   }
 );

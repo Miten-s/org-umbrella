@@ -2,6 +2,7 @@ import { z } from "zod";
 
 /** Rule 3: friendly, inline validation mirroring the server's rules. */
 export const limsTestGroupSchema = z.object({
+  inspectionPlan: z.string().optional(),
   testGroupId: z
     .string()
     .min(1, "Test group ID is required")

@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import RecordWorkspace from "@/components/data/RecordWorkspace";
 import RecordInfoPanel from "@/components/lims/RecordInfoPanel";
+import ApprovalPanel from "@/pages/lims/approvals/ApprovalPanel";
 import { useWorkspaceTab } from "@/components/data/useWorkspaceTab";
 import { ConfirmDialog } from "@/components/data/ConfirmDialog";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
@@ -170,6 +171,18 @@ const Workspace = ({
                 else setPending({ payload, files });
               }}
             />
+            {record && !isNew ? (
+              <section className="mt-6 border-t border-gray-200 pt-6 dark:border-gray-800">
+                <h2 className="mb-3 text-base font-semibold">
+                  {t("workspaceTabApprovals")}
+                </h2>
+                <ApprovalPanel
+                  table="specification"
+                  recordId={record.id}
+                  onSigned={onReload}
+                />
+              </section>
+            ) : null}
             {record && !isNew ? (
               <RecordInfoPanel
                 route="/lims-specifications"

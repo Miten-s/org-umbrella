@@ -4,8 +4,8 @@ import { DateCell } from "@/components/data/cells/DateCell";
 import type { ColDef, ICellRendererParams } from "ag-grid-community";
 import type { TFunction } from "i18next";
 import { removedColumn } from "@/components/data/cells/removedColumn";
-import { lifecycleStatusColumn } from "@/components/data/cells/lifecycleStatusColumn";
 import type { LimsSample, LimsRef } from "./LimsSample.types";
+import { approvalStatusColumns } from "@/pages/lims/approvals/approvalColumns";
 
 const refLabel = (ref: LimsRef | null | undefined) => ref?.name ?? "";
 
@@ -86,6 +86,6 @@ export const getLimsSampleColumns = ({
       <DateCell value={params.value} />
     )
   },
-  lifecycleStatusColumn<LimsSample>(t),
+  ...approvalStatusColumns<LimsSample>(t),
   ...(includeRemoved ? [removedColumn<LimsSample>(t)] : [])
 ];

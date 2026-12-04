@@ -2,6 +2,8 @@ import { z } from "zod";
 
 /** Rule 3: friendly, inline validation mirroring the server's rules. */
 export const limsSampleSchema = z.object({
+  inspectionPlan: z.string().optional(),
+  sopNumber: z.string().max(100).optional(),
   idText: z.string().max(500).optional(),
   sampleName: z.string().min(1, "This field is required").max(150),
   project: z.string().max(500).optional(),

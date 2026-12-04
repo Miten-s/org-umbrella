@@ -21,7 +21,8 @@ import {
   ExpandTestSourcesDto,
   UpdateTestGroupDto
 } from "../dtos/analytical.dto";
-import { APPROVED_ENTRY_KEY } from "../utils/approval-status";
+import { isReleased } from "../utils/approval-workflow";
+import { withApprovalWorkflow } from "../services/approval-crud";
 
 const reject = (message: string) =>
   Object.assign(new Error(message), { statusCode: 400 });
@@ -76,10 +77,9 @@ const validateTests = async (
   for (const id of ids) {
     if (alreadyInGroup.has(id)) continue;
     const analysis = byId.get(id)!;
-    const status = (analysis as any).approvalStatus?.phraseEntryId;
-    if (status !== APPROVED_ENTRY_KEY)
+    if (!isReleased(analysis.status))
       throw reject(
-        `"${analysis.name}" is not Approved — only Approved Test Templates can be added to a test group.`
+        `"${analysis.name}" is not Authorized — only Authorized/Approved Test Templates can be added to a test group.`
       );
   }
 };
@@ -103,7 +103,7 @@ export const testGroupConfig: CrudConfig<TestGroup> = {
         {
           model: Analysis,
           as: "analysis",
-          attributes: ["id", "analysisId", "name"],
+          attributes: ["id", "analysisId", "name", "status"],
           required: false
         }
       ]
@@ -124,7 +124,9 @@ export const testGroupConfig: CrudConfig<TestGroup> = {
   ]
 };
 
-const service = buildCrudService(testGroupConfig);
+const service = buildCrudService(
+  withApprovalWorkflow(testGroupConfig, "testGroup")
+);
 
 const router = buildCrudRouter({
   service,
@@ -189,7 +191,7 @@ const expandTestSources = asyncHandler(async (req: Request, res: Response) => {
           isDeleted: false,
           ...groupWhere(Analysis, scope)
         } as any,
-        attributes: ["id", "analysisId", "name"],
+        attributes: ["id", "analysisId", "name", "status"],
         include: [
           {
             model: PhraseEntry,
@@ -248,8 +250,7 @@ const expandTestSources = asyncHandler(async (req: Request, res: Response) => {
         analysisId: a.analysisId,
         name: a.name,
         componentCount: countOf.get(a.id) ?? 0,
-        approved:
-          (a as any).approvalStatus?.phraseEntryId === APPROVED_ENTRY_KEY,
+        approved: isReleased(a.status),
         ...(includeComponents
           ? { components: componentsOf.get(a.id) ?? [] }
           : {})

@@ -38,6 +38,9 @@ export interface LimsSpecification {
   specId?: string;
   name?: string;
   group?: LimsRef | null;
+  status?: string;
+  expectedStatus?: string | null;
+  inspectionPlan?: { id: string; inspectionId?: string; name?: string } | null;
   description?: string;
   limits?: LimsLimitRow[];
   attachments?: LimsAttachment[];
@@ -50,6 +53,7 @@ export interface LimsSpecificationPayload {
   specId: string;
   name: string;
   group?: string;
+  inspectionPlan?: string;
   description?: string;
   limits?: LimsLimitRow[];
   keptAttachmentIds?: string[];

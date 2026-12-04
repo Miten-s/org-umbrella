@@ -35,6 +35,7 @@ const config: ModuleWorkspaceConfig<LimsStock, LimsStockPayload> = {
     [record.stockId, (record as { name?: string }).name]
       .filter(Boolean)
       .join(" · "),
+  approvalTable: "stock",
   createPermission: LIMS_PERMISSIONS.CREATE_STOCK,
   updatePermission: LIMS_PERMISSIONS.UPDATE_STOCK,
   groupOf: (record) =>

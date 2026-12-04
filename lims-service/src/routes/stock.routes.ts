@@ -12,6 +12,7 @@ import {
   CrudConfig
 } from "../utils/crud-factory";
 import { CreateStockDto, UpdateStockDto } from "../dtos/commercial.dto";
+import { withApprovalWorkflow } from "../services/approval-crud";
 
 const toNumber = (value: unknown): number | null =>
   value === null || value === undefined || value === "" ? null : Number(value);
@@ -138,7 +139,7 @@ export const stockConfig: CrudConfig<Stock> = {
   ]
 };
 
-const service = buildCrudService(stockConfig);
+const service = buildCrudService(withApprovalWorkflow(stockConfig, "stock"));
 
 export default buildCrudRouter({
   service,
