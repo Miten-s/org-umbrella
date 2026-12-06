@@ -36,3 +36,7 @@ env-copies/
 
 # LibreOffice/OpenOffice lock files left beside an open .docx
 .~lock.*#
+
+# Client requirement / bug docs — kept locally, not tracked
+*.docx
+*.doc
