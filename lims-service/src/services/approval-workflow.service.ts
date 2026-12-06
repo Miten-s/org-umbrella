@@ -5,6 +5,7 @@ import Inspector from "../models/inspector.model";
 import InspectionPlan from "../models/inspection-plan.model";
 import InspectionPersonnel from "../models/inspection-personnel.model";
 import UserRole from "../models/user-role.model";
+import LimsUser from "../models/lims-user.model";
 import Specification from "../models/specification.model";
 import Analysis from "../models/analysis.model";
 import TestGroup from "../models/test-group.model";
@@ -380,6 +381,9 @@ export const approvalState = async (params: {
         : null,
       inspectionStatus: r.inspectionStatus,
       status: r.status,
+      // The record status this step moved the record away from — the
+      // Inspection Plan details panel shows it as "Old Status".
+      oldStatus: r.oldStatus,
       inspectionText: r.inspectionText,
       doneDate: r.doneDate,
       doneBy: r.doneBy,
@@ -505,16 +509,84 @@ export const signRecord = async (params: {
 };
 
 /** Pending sign-offs the user (or one of their roles) can act on right now. */
-export const myPendingSignOffs = async (limsUserId: string) => {
+/** Which approval queue the caller is asking for. */
+export type ApprovalScope = "my" | "personal" | "group" | "in-progress" | "all";
+
+/**
+ * The assignment half each self-scoped queue keeps.
+ *
+ * A step names either a person (only they can sign) or a role (any holder of
+ * it can). "personal" and "group" are those two halves, so their union is
+ * exactly "my" — My Approvals stays the combined inbox.
+ */
+const ASSIGNMENT_OF: Partial<Record<ApprovalScope, "User" | "Role">> = {
+  personal: "User",
+  group: "Role"
+};
+
+/** The pending rows a scope looks at, before the per-record checks below. */
+const assignedWhere = (
+  limsUserId: string,
+  roleIds: string[],
+  assignment: "User" | "Role" | null
+) => {
+  if (assignment === "User")
+    return { type: { [Op.ne]: "Role" }, personId: limsUserId };
+  if (assignment === "Role")
+    return { type: "Role", roleId: { [Op.in]: roleIds } };
+  return {
+    [Op.or]: [
+      { personId: limsUserId },
+      ...(roleIds.length ? [{ roleId: { [Op.in]: roleIds } }] : [])
+    ]
+  };
+};
+
+/**
+ * Names for the person and role ids carried on inspector rows.
+ *
+ * Every surface that shows a step — the approval queues, the Inspection Plan
+ * details panel, the Personnel tab — must print these, never the raw UUID.
+ */
+export const inspectorRefNames = async (
+  rows: { personId?: string | null; roleId?: string | null }[]
+) => {
+  const personIds = [
+    ...new Set(rows.map((row) => row.personId).filter(Boolean))
+  ] as string[];
+  const roleIds = [
+    ...new Set(rows.map((row) => row.roleId).filter(Boolean))
+  ] as string[];
+  const [users, roles] = await Promise.all([
+    personIds.length
+      ? LimsUser.findAll({
+          where: { id: { [Op.in]: personIds } },
+          attributes: ["id", "userName"]
+        })
+      : Promise.resolve([] as LimsUser[]),
+    roleIds.length
+      ? labRoleRefs(roleIds)
+      : Promise.resolve(new Map<string, { name: string }>())
+  ]);
+  const userName = new Map(users.map((user) => [user.id, user.userName]));
+  return {
+    personName: (id?: string | null) =>
+      id ? (userName.get(id) ?? null) : null,
+    roleName: (id?: string | null) =>
+      id ? (roles.get(id)?.name ?? null) : null
+  };
+};
+
+export const myPendingSignOffs = async (
+  limsUserId: string,
+  assignment: "User" | "Role" | null = null
+) => {
   if (!limsUserId) return [];
   const roleIds = await roleIdsOf(limsUserId);
   const rows = await Inspector.findAll({
     where: {
       status: INSPECTOR_STATUS.PENDING,
-      [Op.or]: [
-        { personId: limsUserId },
-        ...(roleIds.length ? [{ roleId: { [Op.in]: roleIds } }] : [])
-      ]
+      ...assignedWhere(limsUserId, roleIds, assignment)
     },
     include: [
       {
@@ -565,4 +637,84 @@ export const myPendingSignOffs = async (limsUserId: string) => {
     });
   }
   return items;
+};
+
+/**
+ * Every record that has entered an approval cycle, newest cycle only.
+ *
+ * Unlike the self-scoped queues this applies no user filter — it is the whole
+ * lab's workload. The route trims it to the modules the caller may VIEW, so a
+ * user without VIEW on an entity never learns its records exist.
+ */
+const labApprovals = async (openOnly: boolean) => {
+  const keys = (await Inspector.findAll({
+    attributes: ["tableName", "recordKey"],
+    group: ["tableName", "recordKey"],
+    raw: true
+  })) as unknown as { tableName: string; recordKey: string }[];
+
+  const items: { table: string; recordId: string; [key: string]: unknown }[] =
+    [];
+  for (const { tableName, recordKey } of keys) {
+    const table = WORKFLOW_TABLES[tableName];
+    if (!table) continue;
+    const record = await table.model.findOne({
+      where: { id: recordKey, isDeleted: false } as any,
+      attributes: ["id", table.idField, table.nameField, table.statusAttr]
+    });
+    if (!record) continue;
+    const status = String(record.get(table.statusAttr) ?? "");
+    // "In Progress" is the open subset of "All"; everything else is history.
+    if (openOnly && status !== IN_PROGRESS) continue;
+
+    const rows = await cycleRows(table, recordKey);
+    if (!rows.length) continue;
+    const plan = rows[0].inspectionPlanId
+      ? await InspectionPlan.findByPk(rows[0].inspectionPlanId, {
+          attributes: ["id", "inspectionId", "name", "inspectionType", "eSign"]
+        })
+      : null;
+    const waiting = activeRows(rows, plan?.inspectionType ?? null);
+    const names = await inspectorRefNames(waiting);
+    const signed = rows.filter((row) => row.doneDate);
+
+    items.push({
+      table: table.key,
+      entityName: table.entityName,
+      recordId: recordKey,
+      businessId: record.get(table.idField),
+      name: record.get(table.nameField),
+      status,
+      cycle: rows[0].cycle,
+      step: waiting[0]?.inspectionStatus ?? null,
+      // Named, never a raw id — see inspectorRefNames.
+      waitingOn: waiting.map((row) => ({
+        type: row.type,
+        name:
+          row.type === "Role"
+            ? names.roleName(row.roleId)
+            : names.personName(row.personId)
+      })),
+      plan: plan
+        ? { id: plan.id, inspectionId: plan.inspectionId, name: plan.name }
+        : null,
+      eSign: Boolean(plan?.eSign),
+      signedCount: signed.length,
+      totalSteps: rows.length,
+      lastActionOn:
+        signed[signed.length - 1]?.doneDate ?? rows[0].createdAt ?? null
+    });
+  }
+  return items;
+};
+
+/** One entry point for all five approval queues. */
+export const listApprovals = async (params: {
+  limsUserId: string;
+  scope: ApprovalScope;
+}) => {
+  const { limsUserId, scope } = params;
+  if (scope === "all" || scope === "in-progress")
+    return labApprovals(scope === "in-progress");
+  return myPendingSignOffs(limsUserId, ASSIGNMENT_OF[scope] ?? null);
 };

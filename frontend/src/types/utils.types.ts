@@ -372,6 +372,26 @@ export const PageUrl: PageUrlType = {
     matchPattern: /^\/lims\/my-approvals$/i,
     pageTitle: "My Approvals"
   },
+  LIMSPersonalApprovals: {
+    path: "/lims/approvals/personal",
+    matchPattern: /^\/lims\/approvals\/personal$/i,
+    pageTitle: "Personal Approvals"
+  },
+  LIMSGroupApprovals: {
+    path: "/lims/approvals/group",
+    matchPattern: /^\/lims\/approvals\/group$/i,
+    pageTitle: "Group Approvals"
+  },
+  LIMSInProgressApprovals: {
+    path: "/lims/approvals/in-progress",
+    matchPattern: /^\/lims\/approvals\/in-progress$/i,
+    pageTitle: "In Progress Approvals"
+  },
+  LIMSAllApprovals: {
+    path: "/lims/approvals/all",
+    matchPattern: /^\/lims\/approvals\/all$/i,
+    pageTitle: "All Approvals"
+  },
   LIMSSamplesBulk: {
     path: "/lims/samples/bulk",
     matchPattern: /^\/lims\/samples\/bulk$/i,

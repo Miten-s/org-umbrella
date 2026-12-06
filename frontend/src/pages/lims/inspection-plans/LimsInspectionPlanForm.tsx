@@ -13,7 +13,7 @@ import AsyncSelect from "@/components/data/AsyncSelect";
 import SubFormGrid from "@/components/data/SubFormGrid";
 import FormHeader from "@/components/data/FormHeader";
 
-import { refId } from "@/lib/query/normalizeId";
+import { refId, refName } from "@/lib/query/normalizeId";
 import { isPayloadEqual } from "@/lib/formChangeDetection";
 import { useLimsGroupOptions } from "@/pages/lims/groups/LimsGroup.queries";
 import { useLimsUserOptions } from "@/pages/lims/users/LimsUser.options";
@@ -64,13 +64,17 @@ interface LimsInspectionPlanFormProps extends PageFormProps {
 const seedOne = (ref: LimsRef | null | undefined) =>
   ref?.id && ref.name ? [{ value: ref.id, label: ref.name }] : undefined;
 
-/** A row names a person OR a role — drop whichever one its entry type doesn't use. */
-const keepChosenEntry = (row: LimsPersonnelRow): LimsPersonnelRow =>
-  row.inspectionType === "User"
-    ? { ...row, role: "" }
-    : row.inspectionType === "Role"
-      ? { ...row, person: "" }
-      : row;
+/** A row names a person OR a role — drop whichever one its entry type doesn't use.
+ *  The cached display names go too: the server stores ids and would reject
+ *  (or silently ignore) columns that do not exist on the personnel table. */
+const keepChosenEntry = (row: LimsPersonnelRow): LimsPersonnelRow => {
+  const { personName: _personName, roleName: _roleName, ...rest } = row;
+  return rest.inspectionType === "User"
+    ? { ...rest, role: "" }
+    : rest.inspectionType === "Role"
+      ? { ...rest, person: "" }
+      : rest;
+};
 
 const LimsInspectionPlanForm = ({
   mode = "create",
@@ -91,11 +95,15 @@ const LimsInspectionPlanForm = ({
   const isReadOnly = mode === "view";
   // The server returns person/role as nested `{ id, name }` refs, but a select cell needs
   // the bare id — without this saved values silently render as "Select Person".
+  // The name is kept alongside: the grid falls back to printing the raw cell
+  // value, so dropping it here is what made saved rows show a UUID.
   const initialPersonnelRef = useRef(
     (initialData?.personnel ?? []).map((row) => ({
       ...row,
       person: refId(row.person),
-      role: refId(row.role)
+      personName: refName(row.person),
+      role: refId(row.role),
+      roleName: refName(row.role)
     }))
   );
   const [personnel, setPersonnel] = useState<LimsPersonnelRow[]>(
@@ -353,6 +361,17 @@ const LimsInspectionPlanForm = ({
                 header: t("limsPerson"),
                 type: "async-select",
                 useOptions: useLimsUserOptions,
+                // Without these the cell prints whatever it holds — the id.
+                selectedOption: (row) =>
+                  row.person
+                    ? {
+                        value: String(row.person),
+                        label: String(row.personName || row.person)
+                      }
+                    : undefined,
+                onSelectOption: (_row, option) => ({
+                  personName: option.label
+                }),
                 readOnly: (row) => row.inspectionType !== "User"
               },
               {
@@ -360,6 +379,14 @@ const LimsInspectionPlanForm = ({
                 header: t("limsRole"),
                 type: "async-select",
                 useOptions: useLimsRoleOptions,
+                selectedOption: (row) =>
+                  row.role
+                    ? {
+                        value: String(row.role),
+                        label: String(row.roleName || row.role)
+                      }
+                    : undefined,
+                onSelectOption: (_row, option) => ({ roleName: option.label }),
                 readOnly: (row) => row.inspectionType !== "Role"
               },
               {
