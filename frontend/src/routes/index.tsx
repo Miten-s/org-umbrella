@@ -120,6 +120,18 @@ const LIMSSampleViewPage = lazy(
 const LIMSMyApprovalsPage = lazy(
   () => import("../pages/lims/approvals/MyApprovalsPage")
 );
+const LIMSPersonalApprovalsPage = lazy(
+  () => import("../pages/lims/approvals/PersonalApprovalsPage")
+);
+const LIMSGroupApprovalsPage = lazy(
+  () => import("../pages/lims/approvals/GroupApprovalsPage")
+);
+const LIMSInProgressApprovalsPage = lazy(
+  () => import("../pages/lims/approvals/InProgressApprovalsPage")
+);
+const LIMSAllApprovalsPage = lazy(
+  () => import("../pages/lims/approvals/AllApprovalsPage")
+);
 const LIMSTestsPage = lazy(() => import("../pages/lims/tests"));
 const LIMSResultsPage = lazy(() => import("../pages/lims/results"));
 const LIMSSchedulersPage = lazy(() => import("../pages/lims/schedulers"));
@@ -304,6 +316,26 @@ const LIMS_ROUTES: [
     PageUrl.LIMSMyApprovals,
     LIMS_PERMISSIONS.VIEW_INSPECTION_PLAN,
     <LIMSMyApprovalsPage />
+  ],
+  [
+    PageUrl.LIMSPersonalApprovals,
+    LIMS_PERMISSIONS.VIEW_INSPECTION_PLAN,
+    <LIMSPersonalApprovalsPage />
+  ],
+  [
+    PageUrl.LIMSGroupApprovals,
+    LIMS_PERMISSIONS.VIEW_INSPECTION_PLAN,
+    <LIMSGroupApprovalsPage />
+  ],
+  [
+    PageUrl.LIMSInProgressApprovals,
+    LIMS_PERMISSIONS.VIEW_INSPECTION_PLAN,
+    <LIMSInProgressApprovalsPage />
+  ],
+  [
+    PageUrl.LIMSAllApprovals,
+    LIMS_PERMISSIONS.VIEW_INSPECTION_PLAN,
+    <LIMSAllApprovalsPage />
   ],
   [PageUrl.LIMSTests, LIMS_PERMISSIONS.VIEW_TEST, <LIMSTestsPage />],
   [

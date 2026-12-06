@@ -65,3 +65,16 @@ export const refId = (value: unknown): string =>
   typeof value === "string"
     ? value
     : ((value as { id?: string } | null | undefined)?.id ?? "");
+
+/**
+ * The display name out of a relation, whichever shape it arrives in.
+ *
+ * The counterpart to `refId`. A grid cell stores the bare id, so seeding it
+ * with `refId` alone throws the name away and the saved row then renders the
+ * raw identifier. Keep the name beside the id and the cell can show it after
+ * a reload, when no option list has been loaded yet.
+ */
+export const refName = (value: unknown): string =>
+  typeof value === "string"
+    ? ""
+    : ((value as { name?: string } | null | undefined)?.name ?? "");

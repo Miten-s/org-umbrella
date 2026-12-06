@@ -7,10 +7,11 @@ import {
 } from "../services/user-context.service";
 import {
   approvalState,
-  myPendingSignOffs,
+  listApprovals,
   signRecord,
   WORKFLOW_TABLES,
-  workflowTable
+  workflowTable,
+  type ApprovalScope
 } from "../services/approval-workflow.service";
 
 const router = Router();
@@ -18,25 +19,46 @@ const router = Router();
 const entityOf = (req: Request) =>
   WORKFLOW_TABLES[req.params.table as string]?.permissionEntity;
 
-/** Everything waiting on the signed-in user (or their roles), across modules. */
-router.get(
-  "/mine",
-  asyncHandler(async (req: Request, res: Response) => {
-    const context = req.user?.id ? await getUserContext(req.user.id) : null;
-    if (!context)
-      return res
-        .status(403)
-        .json({ message: "You do not have access to LIMS." });
-    const items = (await myPendingSignOffs(context.limsUserId)).filter((item) =>
-      hasPermission(
-        context,
-        "VIEW",
-        WORKFLOW_TABLES[item.table].permissionEntity
-      )
-    );
-    res.status(200).json({ data: items });
-  })
-);
+const SCOPES: ApprovalScope[] = [
+  "my",
+  "personal",
+  "group",
+  "in-progress",
+  "all"
+];
+
+/**
+ * An approval queue. `scope` picks which one; it defaults to "my".
+ *
+ * Every scope is trimmed to the modules the caller may VIEW. That is what
+ * keeps the lab-wide scopes ("all", "in-progress") from disclosing records
+ * belonging to a module the user has no access to.
+ */
+const queue = asyncHandler(async (req: Request, res: Response) => {
+  const scope = (req.query.scope as string | undefined) ?? "my";
+  if (!SCOPES.includes(scope as ApprovalScope))
+    return res
+      .status(400)
+      .json({ message: `scope must be one of: ${SCOPES.join(", ")}.` });
+
+  const context = req.user?.id ? await getUserContext(req.user.id) : null;
+  if (!context)
+    return res.status(403).json({ message: "You do not have access to LIMS." });
+
+  const items = (
+    await listApprovals({
+      limsUserId: context.limsUserId,
+      scope: scope as ApprovalScope
+    })
+  ).filter((item) =>
+    hasPermission(context, "VIEW", WORKFLOW_TABLES[item.table].permissionEntity)
+  );
+  res.status(200).json({ data: items });
+});
+
+/** The queues. `/mine` predates `?scope=` and stays as its own path. */
+router.get("/", queue);
+router.get("/mine", queue);
 
 router.get(
   "/:table/:id",

@@ -9,9 +9,14 @@ import {
   FlaskIcon,
   LabAccessIcon,
   BoxIconLine,
+  BoxCubeIcon,
+  TableIcon,
+  PlugInIcon,
+  CheckCircleIcon,
   TaskIcon
 } from "../../public/icons";
 import { PageUrl } from "@/types/utils.types";
+import { NEW_RECORD, recordPageUrl } from "@/components/data/recordPage";
 import { useAuth } from "@/context/AuthContext";
 import {
   hasPermission,
@@ -22,7 +27,11 @@ import {
   GXP_EXECUTION_PERMISSIONS,
   LIMS_PERMISSIONS,
   LIMS_ACCESS_PERMISSIONS,
+  LIMS_MASTER_DATA_PERMISSIONS,
+  LIMS_INSTRUMENT_PERMISSIONS,
+  LIMS_MATERIAL_PERMISSIONS,
   LIMS_SETUP_PERMISSIONS,
+  LIMS_APPROVAL_PERMISSIONS,
   LIMS_EXECUTION_PERMISSIONS
 } from "@/utils/permissions";
 
@@ -36,6 +45,12 @@ export type SubItem = {
   pro?: boolean;
   new?: boolean;
   permissions?: string[];
+  /** Where "Add" goes: the module's record page opened blank. Omitted for
+   *  modules that have no record page, which then offer "Open" alone. */
+  addPath?: string;
+  /** CREATE on the entity. `filterSubItems` drops `addPath` without it, so
+   *  the menu never offers an Add the user would be refused. */
+  addPermissions?: string[];
 };
 
 /** A second-level group (Access / Setup / Execution) nested under a service's parent route. */
@@ -210,7 +225,7 @@ export const useNavItems = (): NavItem[] => {
         groups: [
           {
             icon: <LabAccessIcon />,
-            name: t("limsLabAccess"),
+            name: t("limsAccessControl"),
             permissions: LIMS_ACCESS_PERMISSIONS,
             // Setup order: a group exists first, then a role, then the user
             // that is assigned both.
@@ -233,29 +248,21 @@ export const useNavItems = (): NavItem[] => {
             ]
           },
           {
-            icon: <BoxIconLine />,
-            name: t("limsLabSetup"),
-            permissions: LIMS_SETUP_PERMISSIONS,
-            // Ordered the way a lab is actually configured: each entry only
-            // depends on ones above it.
+            icon: <TableIcon />,
+            name: t("limsMasterData"),
+            permissions: LIMS_MASTER_DATA_PERMISSIONS,
+            // Reference data — every dropdown in LIMS reads from it. A project
+            // belongs to a customer, a study to a project, so they follow it.
             subItems: [
-              // Reference data — every dropdown in LIMS reads from it.
               {
                 name: t("limsPhrases"),
                 path: PageUrl.LIMSPhrases.path,
-                permissions: [LIMS_PERMISSIONS.VIEW_PHRASE]
-              },
-
-              // Commercial: a project belongs to a customer, a study to a project.
-              {
-                name: t("limsCustomers"),
-                path: PageUrl.LIMSCustomers.path,
-                permissions: [LIMS_PERMISSIONS.VIEW_CUSTOMER]
-              },
-              {
-                name: t("limsSuppliers"),
-                path: PageUrl.LIMSSuppliers.path,
-                permissions: [LIMS_PERMISSIONS.VIEW_SUPPLIER]
+                permissions: [LIMS_PERMISSIONS.VIEW_PHRASE],
+                addPath: recordPageUrl(
+                  PageUrl.LIMSPhrasesWorkspace.path,
+                  NEW_RECORD
+                ),
+                addPermissions: [LIMS_PERMISSIONS.CREATE_PHRASE]
               },
               {
                 name: t("limsProjects"),
@@ -267,13 +274,10 @@ export const useNavItems = (): NavItem[] => {
                 path: PageUrl.LIMSStudies.path,
                 permissions: [LIMS_PERMISSIONS.VIEW_STUDY]
               },
-
-              // Materials: where things live, then the stock, its batches, and
-              // the aliquots split off them.
               {
-                name: t("limsLocations"),
-                path: PageUrl.LIMSLocations.path,
-                permissions: [LIMS_PERMISSIONS.VIEW_LOCATION]
+                name: t("limsCustomers"),
+                path: PageUrl.LIMSCustomers.path,
+                permissions: [LIMS_PERMISSIONS.VIEW_CUSTOMER]
               },
               {
                 name: t("limsParameters"),
@@ -281,75 +285,190 @@ export const useNavItems = (): NavItem[] => {
                 permissions: [LIMS_PERMISSIONS.VIEW_PARAMETER]
               },
               {
-                name: t("limsStocks"),
-                path: PageUrl.LIMSStocks.path,
-                permissions: [LIMS_PERMISSIONS.VIEW_STOCK]
-              },
-              {
-                name: t("limsStockBatches"),
-                path: PageUrl.LIMSStockBatches.path,
-                permissions: [LIMS_PERMISSIONS.VIEW_STOCK_BATCH]
-              },
-              {
-                name: t("limsAliquots"),
-                path: PageUrl.LIMSAliquots.path,
-                permissions: [LIMS_PERMISSIONS.VIEW_ALIQUOT]
-              },
-
-              // Equipment: an instrument, its parts, and its calibration
-              // schedule.
+                name: t("limsLocations"),
+                path: PageUrl.LIMSLocations.path,
+                permissions: [LIMS_PERMISSIONS.VIEW_LOCATION]
+              }
+            ]
+          },
+          {
+            icon: <PlugInIcon />,
+            name: t("limsInstrumentManagement"),
+            permissions: LIMS_INSTRUMENT_PERMISSIONS,
+            // An instrument, its parts, and its calibration schedule.
+            subItems: [
               {
                 name: t("limsInstruments"),
                 path: PageUrl.LIMSInstruments.path,
-                permissions: [LIMS_PERMISSIONS.VIEW_INSTRUMENT]
+                permissions: [LIMS_PERMISSIONS.VIEW_INSTRUMENT],
+                addPath: recordPageUrl(
+                  PageUrl.LIMSInstrumentsWorkspace.path,
+                  NEW_RECORD
+                ),
+                addPermissions: [LIMS_PERMISSIONS.CREATE_INSTRUMENT]
               },
               {
                 name: t("limsInstrumentParts"),
                 path: PageUrl.LIMSInstrumentParts.path,
-                permissions: [LIMS_PERMISSIONS.VIEW_INSTRUMENT_PART]
+                permissions: [LIMS_PERMISSIONS.VIEW_INSTRUMENT_PART],
+                addPath: recordPageUrl(
+                  PageUrl.LIMSInstrumentPartsWorkspace.path,
+                  NEW_RECORD
+                ),
+                addPermissions: [LIMS_PERMISSIONS.CREATE_INSTRUMENT_PART]
               },
               {
                 name: t("limsCalibrations"),
                 path: PageUrl.LIMSCalibrations.path,
                 permissions: [LIMS_PERMISSIONS.VIEW_CALIBRATION]
+              }
+            ]
+          },
+          {
+            icon: <BoxCubeIcon />,
+            name: t("limsMaterialManagement"),
+            permissions: LIMS_MATERIAL_PERMISSIONS,
+            // The stock held in the lab, its batches, the aliquots split off
+            // them, and who supplies it.
+            subItems: [
+              {
+                name: t("limsStocks"),
+                path: PageUrl.LIMSStocks.path,
+                permissions: [LIMS_PERMISSIONS.VIEW_STOCK],
+                addPath: recordPageUrl(
+                  PageUrl.LIMSStocksWorkspace.path,
+                  NEW_RECORD
+                ),
+                addPermissions: [LIMS_PERMISSIONS.CREATE_STOCK]
               },
-
-              // Methods: who reviews, what is measured, what is run together,
-              // and the limits results are judged against.
+              {
+                name: t("limsStockBatches"),
+                path: PageUrl.LIMSStockBatches.path,
+                permissions: [LIMS_PERMISSIONS.VIEW_STOCK_BATCH],
+                addPath: recordPageUrl(
+                  PageUrl.LIMSStockBatchesWorkspace.path,
+                  NEW_RECORD
+                ),
+                addPermissions: [LIMS_PERMISSIONS.CREATE_STOCK_BATCH]
+              },
+              {
+                name: t("limsAliquots"),
+                path: PageUrl.LIMSAliquots.path,
+                permissions: [LIMS_PERMISSIONS.VIEW_ALIQUOT],
+                addPath: recordPageUrl(
+                  PageUrl.LIMSAliquotsWorkspace.path,
+                  NEW_RECORD
+                ),
+                addPermissions: [LIMS_PERMISSIONS.CREATE_ALIQUOT]
+              },
+              {
+                name: t("limsSuppliers"),
+                path: PageUrl.LIMSSuppliers.path,
+                permissions: [LIMS_PERMISSIONS.VIEW_SUPPLIER]
+              }
+            ]
+          },
+          {
+            icon: <BoxIconLine />,
+            name: t("limsLabSetup"),
+            permissions: LIMS_SETUP_PERMISSIONS,
+            // The methods work is run against: what is measured, what is run
+            // together, the templates, and the limits results are judged by.
+            subItems: [
+              {
+                name: t("limsAnalyses"),
+                path: PageUrl.LIMSAnalyses.path,
+                permissions: [LIMS_PERMISSIONS.VIEW_ANALYSIS],
+                addPath: recordPageUrl(
+                  PageUrl.LIMSAnalysisWorkspace.path,
+                  NEW_RECORD
+                ),
+                addPermissions: [LIMS_PERMISSIONS.CREATE_ANALYSIS]
+              },
+              {
+                name: t("limsTestGroups"),
+                path: PageUrl.LIMSTestGroups.path,
+                permissions: [LIMS_PERMISSIONS.VIEW_TEST_GROUP],
+                addPath: recordPageUrl(
+                  PageUrl.LIMSTestGroupsWorkspace.path,
+                  NEW_RECORD
+                ),
+                addPermissions: [LIMS_PERMISSIONS.CREATE_TEST_GROUP]
+              },
+              {
+                name: t("limsSampleTemplates"),
+                path: PageUrl.LIMSSampleTemplates.path,
+                permissions: [LIMS_PERMISSIONS.VIEW_SAMPLE_TEMPLATE],
+                addPath: recordPageUrl(
+                  PageUrl.LIMSSampleTemplateWorkspace.path,
+                  NEW_RECORD
+                ),
+                addPermissions: [LIMS_PERMISSIONS.CREATE_SAMPLE_TEMPLATE]
+              },
+              {
+                name: t("limsEntityTemplates"),
+                path: PageUrl.LIMSEntityTemplates.path,
+                permissions: [LIMS_PERMISSIONS.VIEW_ENTITY_TEMPLATE],
+                addPath: recordPageUrl(
+                  PageUrl.LIMSEntityTemplateWorkspace.path,
+                  NEW_RECORD
+                ),
+                addPermissions: [LIMS_PERMISSIONS.CREATE_ENTITY_TEMPLATE]
+              },
               {
                 name: t("limsInspectionPlans"),
                 path: PageUrl.LIMSInspectionPlans.path,
-                permissions: [LIMS_PERMISSIONS.VIEW_INSPECTION_PLAN]
+                permissions: [LIMS_PERMISSIONS.VIEW_INSPECTION_PLAN],
+                addPath: recordPageUrl(
+                  PageUrl.LIMSInspectionPlansWorkspace.path,
+                  NEW_RECORD
+                ),
+                addPermissions: [LIMS_PERMISSIONS.CREATE_INSPECTION_PLAN]
               },
+              {
+                name: t("limsSpecifications"),
+                path: PageUrl.LIMSSpecifications.path,
+                permissions: [LIMS_PERMISSIONS.VIEW_SPECIFICATION],
+                addPath: recordPageUrl(
+                  PageUrl.LIMSSpecificationWorkspace.path,
+                  NEW_RECORD
+                ),
+                addPermissions: [LIMS_PERMISSIONS.CREATE_SPECIFICATION]
+              }
+            ]
+          },
+          {
+            icon: <CheckCircleIcon />,
+            name: t("limsApprovals"),
+            permissions: LIMS_APPROVAL_PERMISSIONS,
+            // My Approvals is the union of Personal and Group; In Progress is
+            // the open subset of All. All five read one endpoint, which trims
+            // each to the modules the user may VIEW.
+            subItems: [
               {
                 name: t("approvalMyApprovals"),
                 path: PageUrl.LIMSMyApprovals.path,
                 permissions: [LIMS_PERMISSIONS.VIEW_INSPECTION_PLAN]
               },
               {
-                name: t("limsAnalyses"),
-                path: PageUrl.LIMSAnalyses.path,
-                permissions: [LIMS_PERMISSIONS.VIEW_ANALYSIS]
+                name: t("approvalAllApprovals"),
+                path: PageUrl.LIMSAllApprovals.path,
+                permissions: [LIMS_PERMISSIONS.VIEW_INSPECTION_PLAN]
               },
               {
-                name: t("limsTestGroups"),
-                path: PageUrl.LIMSTestGroups.path,
-                permissions: [LIMS_PERMISSIONS.VIEW_TEST_GROUP]
+                name: t("approvalInProgressApprovals"),
+                path: PageUrl.LIMSInProgressApprovals.path,
+                permissions: [LIMS_PERMISSIONS.VIEW_INSPECTION_PLAN]
               },
               {
-                name: t("limsSpecifications"),
-                permissions: [LIMS_PERMISSIONS.VIEW_SPECIFICATION],
-                path: PageUrl.LIMSSpecifications.path
+                name: t("approvalPersonalApprovals"),
+                path: PageUrl.LIMSPersonalApprovals.path,
+                permissions: [LIMS_PERMISSIONS.VIEW_INSPECTION_PLAN]
               },
               {
-                name: t("limsSampleTemplates"),
-                path: PageUrl.LIMSSampleTemplates.path,
-                permissions: [LIMS_PERMISSIONS.VIEW_SAMPLE_TEMPLATE]
-              },
-              {
-                name: t("limsEntityTemplates"),
-                path: PageUrl.LIMSEntityTemplates.path,
-                permissions: [LIMS_PERMISSIONS.VIEW_ENTITY_TEMPLATE]
+                name: t("approvalGroupApprovals"),
+                path: PageUrl.LIMSGroupApprovals.path,
+                permissions: [LIMS_PERMISSIONS.VIEW_INSPECTION_PLAN]
               }
             ]
           },
@@ -373,12 +492,22 @@ export const useNavItems = (): NavItem[] => {
               {
                 name: t("limsSamples"),
                 path: PageUrl.LIMSSamples.path,
-                permissions: [LIMS_PERMISSIONS.VIEW_SAMPLE]
+                permissions: [LIMS_PERMISSIONS.VIEW_SAMPLE],
+                addPath: recordPageUrl(
+                  PageUrl.LIMSSampleWorkspace.path,
+                  NEW_RECORD
+                ),
+                addPermissions: [LIMS_PERMISSIONS.CREATE_SAMPLE]
               },
               {
                 name: t("limsTests"),
                 path: PageUrl.LIMSTests.path,
-                permissions: [LIMS_PERMISSIONS.VIEW_TEST]
+                permissions: [LIMS_PERMISSIONS.VIEW_TEST],
+                addPath: recordPageUrl(
+                  PageUrl.LIMSTestsWorkspace.path,
+                  NEW_RECORD
+                ),
+                addPermissions: [LIMS_PERMISSIONS.CREATE_TEST]
               },
               {
                 name: t("limsResults"),
@@ -416,13 +545,24 @@ export const useNavItems = (): NavItem[] => {
 
   const filterSubItems = useCallback(
     (subItems: SubItem[]) =>
-      subItems.filter(
-        (subItem) =>
-          !subItem.permissions ||
-          subItem.permissions.some((permission) =>
+      subItems
+        .filter(
+          (subItem) =>
+            !subItem.permissions ||
+            subItem.permissions.some((permission) =>
+              hasPermission(user, permission)
+            )
+        )
+        // Keep "Add" only for a user who may actually create the record, so
+        // the menu never offers an action the API would refuse.
+        .map((subItem) =>
+          subItem.addPath &&
+          subItem.addPermissions?.some((permission) =>
             hasPermission(user, permission)
           )
-      ),
+            ? subItem
+            : { ...subItem, addPath: undefined, addPermissions: undefined }
+        ),
     [user]
   );
 

@@ -13,6 +13,7 @@ import DataTable, {
 } from "@/components/data/DataTable";
 import LimsComplianceDialogs from "@/components/data/LimsComplianceDialogs";
 import { type AppDataTableRowAction } from "@/components/common/table/AppDataTable";
+import { useRecordApprovalActions } from "@/pages/lims/approvals/useRecordApprovalActions";
 import Switch from "@/components/common/form/switch/Switch";
 import { useServerTable } from "@/hooks/useServerTable";
 import { useLimsCompliance } from "@/hooks/useLimsCompliance";
@@ -258,6 +259,17 @@ const LimsTestGroupList = () => {
     [compliance, openCopy, openEdit, openView, t]
   );
 
+  // Inspection Signature and Inspection Plan details, identical on every
+  // module that carries an approval workflow.
+  const approvals = useRecordApprovalActions<LimsTestGroup>({
+    table: "testGroup",
+    viewPermission: LIMS_PERMISSIONS.VIEW_TEST_GROUP
+  });
+  const rowActionsWithApprovals = useMemo(
+    () => [...rowActions, ...approvals.actions],
+    [rowActions, approvals.actions]
+  );
+
   return (
     <div className="flex flex-col h-[calc(100dvh-132px)] min-h-0">
       <DataTable<LimsTestGroup>
@@ -268,7 +280,7 @@ const LimsTestGroupList = () => {
         enableSelection
         fillAvailableHeight
         busy={busy}
-        rowActions={rowActions}
+        rowActions={rowActionsWithApprovals}
         bulkActions={bulkActions}
         titleExtra={
           <Switch
@@ -355,6 +367,7 @@ const LimsTestGroupList = () => {
           compliance.clearBulkRestore();
         }}
       />
+      {approvals.dialogs}
     </div>
   );
 };

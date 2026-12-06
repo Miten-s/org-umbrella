@@ -62,7 +62,7 @@ describe("navigation — visibility by permission", () => {
       userWith("GXP_VIEWER", GXP_PERMISSIONS.VIEW_SERVICE_REQUEST)
     );
     expect(labels).not.toContain("systemITAdministration");
-    expect(labels).not.toContain("limsLabAccess");
+    expect(labels).not.toContain("limsAccessControl");
     expect(labels).not.toContain("limsLabSetup");
   });
 
@@ -83,8 +83,13 @@ describe("navigation — visibility by permission", () => {
       "dashboard",
       "systemITAdministration",
       "gxpService",
-      "limsLabAccess",
+      "limsAccessControl",
+      "limsMasterData",
+      "limsInstrumentManagement",
+      "limsMaterialManagement",
       "limsLabSetup",
+      "limsApprovals",
+      "limsLabExecutions",
       "companySetup",
       "mySpace"
     ])
@@ -93,14 +98,27 @@ describe("navigation — visibility by permission", () => {
 
   it("shows only the LIMS groups a user holds permissions for", () => {
     const admin = labelsFor(userWith("LIMS_ADMIN", LIMS_PERMISSIONS.VIEW_USER));
-    expect(admin).toContain("limsLabAccess");
+    expect(admin).toContain("limsAccessControl");
     expect(admin).not.toContain("limsLabSetup");
 
+    // Instruments moved out of Lab Setup into their own menu, so this
+    // permission must unlock that one and no longer Lab Setup.
     const analyst = labelsFor(
       userWith("LIMS_ANALYST", LIMS_PERMISSIONS.VIEW_INSTRUMENT)
     );
-    expect(analyst).toContain("limsLabSetup");
-    expect(analyst).not.toContain("limsLabAccess");
+    expect(analyst).toContain("limsInstrumentManagement");
+    expect(analyst).not.toContain("limsLabSetup");
+    expect(analyst).not.toContain("limsAccessControl");
+  });
+
+  // `_BATCH$` used to catch STOCK_BATCH and file it under Lab Executions, so a
+  // user holding only this permission saw no menu containing Stock Batches.
+  it("puts Stock Batches under Material Management, not Lab Executions", () => {
+    const storeman = labelsFor(
+      userWith("LIMS_STORES", LIMS_PERMISSIONS.VIEW_STOCK_BATCH)
+    );
+    expect(storeman).toContain("limsMaterialManagement");
+    expect(storeman).not.toContain("limsLabExecutions");
   });
 
   it("shows nothing when there is no signed-in user", () => {

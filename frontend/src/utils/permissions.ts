@@ -276,17 +276,75 @@ export const LIMS_ACCESS_PERMISSIONS = [
   LIMS_PERMISSIONS.DELETE_GROUP
 ];
 
-/** Lab Execution permissions — gates the Lab Executions sidebar group. */
-export const LIMS_EXECUTION_PERMISSIONS = Object.entries(LIMS_PERMISSIONS)
-  .filter(([key]) => /_(BATCH|LOT|SAMPLE|TEST|RESULT|SCHEDULER)$/.test(key))
-  .map(([, value]) => value);
+/** The entity a LIMS permission acts on: `VIEW_STOCK_BATCH` -> `STOCK_BATCH`. */
+const limsEntityOf = (key: string) =>
+  /^(?:CREATE|VIEW|UPDATE|DELETE)_(.+)$/.exec(key)?.[1];
 
-/** Any LIMS master-data permission — gates the Lab Setup sidebar group. */
-export const LIMS_SETUP_PERMISSIONS = Object.values(LIMS_PERMISSIONS).filter(
-  (permission) =>
-    !LIMS_ACCESS_PERMISSIONS.includes(permission) &&
-    !LIMS_EXECUTION_PERMISSIONS.includes(permission)
-);
+/**
+ * The permissions for a set of LIMS entities, gating one header menu.
+ *
+ * Matching is on the WHOLE entity name, not a suffix: a suffix test lets
+ * `STOCK_BATCH` be caught by `BATCH` and `SAMPLE_TEMPLATE` by `SAMPLE`, which
+ * files a Material Management entity under Lab Executions and hides its link
+ * from anyone holding only that permission.
+ */
+const limsPermissionsFor = (entities: readonly string[]) =>
+  Object.entries(LIMS_PERMISSIONS)
+    .filter(([key]) => {
+      const entity = limsEntityOf(key);
+      return entity !== undefined && entities.includes(entity);
+    })
+    .map(([, value]) => value);
+
+/** Lab Execution permissions — gates the Lab Executions header menu. */
+export const LIMS_EXECUTION_PERMISSIONS = limsPermissionsFor([
+  "BATCH",
+  "LOT",
+  "SAMPLE",
+  "TEST",
+  "RESULT",
+  "SCHEDULER"
+]);
+
+/** Master Data — the reference data every other LIMS dropdown reads from. */
+export const LIMS_MASTER_DATA_PERMISSIONS = limsPermissionsFor([
+  "PHRASE",
+  "PROJECT",
+  "STUDY",
+  "CUSTOMER",
+  "PARAMETER",
+  "LOCATION"
+]);
+
+/** Instrument Management — equipment, its parts, and its calibration schedule. */
+export const LIMS_INSTRUMENT_PERMISSIONS = limsPermissionsFor([
+  "INSTRUMENT",
+  "INSTRUMENT_PART",
+  "CALIBRATION"
+]);
+
+/** Material Management — what is held in the lab and who supplies it. */
+export const LIMS_MATERIAL_PERMISSIONS = limsPermissionsFor([
+  "STOCK",
+  "STOCK_BATCH",
+  "ALIQUOT",
+  "SUPPLIER"
+]);
+
+/** Lab Setup — the methods and templates work is run against. */
+export const LIMS_SETUP_PERMISSIONS = limsPermissionsFor([
+  "ANALYSIS",
+  "TEST_GROUP",
+  "SAMPLE_TEMPLATE",
+  "ENTITY_TEMPLATE",
+  "INSPECTION_PLAN",
+  "SPECIFICATION"
+]);
+
+/** Approvals — the sign-off queues, all driven by the inspection plan. */
+export const LIMS_APPROVAL_PERMISSIONS = limsPermissionsFor([
+  "INSPECTION_PLAN"
+]);
 
 // Matches the Built_In roles' actual seeded `name` (backend/src/migrations/002-seed-reference-data.ts)
 // — these are compared against `role.name` in hasRole/hasAnyRole, so the strings must match exactly.

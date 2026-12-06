@@ -33,8 +33,10 @@ describe("ErrorBoundary", () => {
     expect(
       screen.getByRole("button", { name: /try again/i })
     ).toBeInTheDocument();
+    // Beside "Try again" the fallback offers one escape: "Go back" when there
+    // is history to go back to, "Log out" when the shell itself is broken.
     expect(
-      screen.getByRole("button", { name: /reload page/i })
+      screen.getByRole("button", { name: /go back|log out/i })
     ).toBeInTheDocument();
   });
 });

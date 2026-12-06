@@ -33,3 +33,6 @@ lims-role-migration-*.md
 
 # Local collected copies of service .env files — secrets, never commit
 env-copies/
+
+# LibreOffice/OpenOffice lock files left beside an open .docx
+.~lock.*#

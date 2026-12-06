@@ -23,6 +23,11 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: false,
-    setupFiles: ["src/test/setup.ts"]
+    setupFiles: ["src/test/setup.ts"],
+    // Unit tests live under src/. e2e/ holds Playwright specs, which vitest
+    // would otherwise try to collect and fail on ("Playwright Test did not
+    // expect test.beforeEach() to be called here"). Run those with
+    // `npx playwright test`.
+    include: ["src/**/*.{test,spec}.{ts,tsx}"]
   }
 });

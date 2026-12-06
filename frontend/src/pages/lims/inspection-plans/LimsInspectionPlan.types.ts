@@ -11,6 +11,11 @@ export interface LimsPersonnelRow extends Record<string, unknown> {
   inspectionStatus?: string;
   person?: string | number;
   role?: string | number;
+  /** The chosen person's / role's name, carried beside the id so a saved row
+   *  still reads as a name after a reload. Display only — stripped before the
+   *  row is sent, since the server stores the id. */
+  personName?: string;
+  roleName?: string;
 }
 
 export interface LimsInspectionPlan {
