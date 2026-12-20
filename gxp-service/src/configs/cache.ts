@@ -19,15 +19,16 @@ export interface CacheStore {
  * resolved from their source on every request until Redis is back. */
 const tolerate = async <T>(
   operation: string,
-  run: () => Promise<T>,
+  run: (client: NonNullable<typeof redisClient>) => Promise<T>,
   fallback: T
 ): Promise<T> => {
+  if (!redisClient) return fallback;
   if (!redisClient.isReady) {
     await connectRedis();
     return fallback;
   }
   try {
-    return await run();
+    return await run(redisClient);
   } catch (error) {
     console.error(
       `cache ${operation} failed, continuing without cache:`,
@@ -41,8 +42,8 @@ class RedisCache implements CacheStore {
   async get<T>(key: string): Promise<T | null> {
     return tolerate(
       "get",
-      async () => {
-        const data = await redisClient.get(key);
+      async (client) => {
+        const data = await client.get(key);
         return data ? (JSON.parse(data) as T) : null;
       },
       null
@@ -50,14 +51,14 @@ class RedisCache implements CacheStore {
   }
 
   async set<T>(key: string, value: T, ttlSeconds?: number): Promise<void> {
-    const json = JSON.stringify(value);
     await tolerate(
       "set",
-      async () => {
+      async (client) => {
+        const json = JSON.stringify(value);
         if (ttlSeconds) {
-          await redisClient.set(key, json, { EX: ttlSeconds });
+          await client.set(key, json, { EX: ttlSeconds });
         } else {
-          await redisClient.set(key, json);
+          await client.set(key, json);
         }
       },
       undefined
@@ -67,8 +68,8 @@ class RedisCache implements CacheStore {
   async del(key: string): Promise<void> {
     await tolerate(
       "del",
-      async () => {
-        await redisClient.del(key);
+      async (client) => {
+        await client.del(key);
       },
       undefined
     );
@@ -77,9 +78,9 @@ class RedisCache implements CacheStore {
   async delPrefix(prefix: string): Promise<void> {
     await tolerate(
       "delPrefix",
-      async () => {
-        const keys = await redisClient.keys(`${prefix}*`);
-        if (keys.length > 0) await redisClient.del(keys);
+      async (client) => {
+        const keys = await client.keys(`${prefix}*`);
+        if (keys.length > 0) await client.del(keys);
       },
       undefined
     );
@@ -88,8 +89,8 @@ class RedisCache implements CacheStore {
   async clear(): Promise<void> {
     await tolerate(
       "clear",
-      async () => {
-        await redisClient.flushDb();
+      async (client) => {
+        await client.flushDb();
       },
       undefined
     );

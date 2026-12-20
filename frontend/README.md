@@ -65,3 +65,22 @@ Use this text to ask openAI to generate with specific format then put into trans
   }
 Copy result to translations.json
 then run "node updateTranslations.js" to update translation to respective translation files
+
+## EC2 deployment
+
+The Frontend CI/CD workflow builds the SPA and uploads it to EC2. Host Nginx
+serves the active build at `/var/www/lmis/current` and forwards the API and
+upload routes to the Compose services on loopback ports 9000–9002. The first
+frontend deployment installs Nginx if needed. The EC2 deployment user needs
+Docker access and non-interactive sudo for Nginx installation and activation.
+
+Production Compose runs four containers. The three APIs are capped at
+200 MiB each by default. PostgreSQL has no container memory limit and shares
+the host's remaining RAM with Ubuntu, Docker, and Nginx. Check available host
+memory before starting the stack, and run migrations one service at a time
+before starting the APIs because each migration can start an extra container.
+
+Production disables Redis. Reads bypass its caches, and GxP and LIMS resolve
+permissions from the backend without a cached fallback when it is unavailable.
+After upgrading an existing stack, stop any Redis container left over from the
+previous Compose configuration. `docker-compose.yml` lists the memory overrides.

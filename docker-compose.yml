@@ -1,15 +1,25 @@
 name: lmis-app
 
 services:
+  # Low-memory pilot: the three APIs are capped at 600 MiB combined.
+  # PostgreSQL can use the host memory available to it.
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${POSTGRES_SHARED_BUFFERS:-32MB}
+      - -c
+      - work_mem=${POSTGRES_WORK_MEM:-2MB}
+      - -c
+      - maintenance_work_mem=${POSTGRES_MAINTENANCE_WORK_MEM:-16MB}
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-postgres}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - umbrella_local_pgdata:/var/lib/postgresql/data
       - ./deploy/postgres/init-local-databases.sh:/docker-entrypoint-initdb.d/init-local-databases.sh:ro
@@ -20,28 +30,12 @@ services:
       retries: 10
       start_period: 10s
 
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    ports:
-      - "6379:6379"
-    environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
-    command: sh -c 'redis-server /usr/local/etc/redis/redis.conf ${REDIS_PASSWORD:+--requirepass "$REDIS_PASSWORD"}'
-    volumes:
-      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli ping | grep -qE 'PONG|NOAUTH'"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-
   backend:
     image: ${DOCKERHUB_USERNAME:-unknown}/backend:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    mem_limit: ${BACKEND_MEMORY_LIMIT:-200m}
     ports:
-      - "9000:9000"
+      - "127.0.0.1:9000:${BACKEND_PORT:-9000}"
     environment:
       PORT: ${BACKEND_PORT:-9000}
       JWT_SECRET: ${JWT_SECRET}
@@ -49,8 +43,7 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       AUTH_POSTGRES_URI: ${AUTH_POSTGRES_URI:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/auth-service}
       AUTH_MONGO_URI: ${AUTH_MONGO_URI:-}
-      REDIS_SERVER_URL: ${REDIS_SERVER_URL:-redis://redis:6379}
-      REDIS_SERVER_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_ENABLED: "false"
       # Read once, by the seed migration that creates the first Super Admin.
       SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-}
       SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
@@ -59,14 +52,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
 
   gxp-service:
     image: ${DOCKERHUB_USERNAME:-unknown}/gxp-service:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    mem_limit: ${GXP_MEMORY_LIMIT:-200m}
     ports:
-      - "9001:9001"
+      - "127.0.0.1:9001:${GXP_PORT:-9001}"
     environment:
       PORT: ${GXP_PORT:-9001}
       GXP_MONGO_URI: ${GXP_MONGO_URI}
@@ -76,21 +68,19 @@ services:
       BACKEND_INTERNAL_URL: ${BACKEND_INTERNAL_URL:-http://backend:9000}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       GXP_POSTGRES_URI: ${GXP_POSTGRES_URI:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/gxp-service}
-      REDIS_SERVER_URL: ${REDIS_SERVER_URL:-redis://redis:6379}
-      REDIS_SERVER_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_ENABLED: "false"
     volumes:
       - gxp_uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
 
   lims-service:
     image: ${DOCKERHUB_USERNAME:-unknown}/lims-service:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    mem_limit: ${LIMS_MEMORY_LIMIT:-200m}
     ports:
-      - "9002:9002"
+      - "127.0.0.1:9002:${LIMS_PORT:-9002}"
     environment:
       PORT: ${LIMS_PORT:-9002}
       LIMS_POSTGRES_URI: ${LIMS_POSTGRES_URI:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/lims-service}
@@ -101,30 +91,15 @@ services:
       KAFKA_BROKER: ${KAFKA_BROKER:-}
       KAFKA_CLIENT_ID: ${KAFKA_CLIENT_ID:-lims-service}
       KAFKA_GROUP_ID: ${KAFKA_GROUP_ID:-lims-group}
-      REDIS_SERVER_URL: ${REDIS_SERVER_URL:-redis://redis:6379}
-      REDIS_SERVER_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_ENABLED: "false"
     volumes:
       - lims_uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
-
-  frontend:
-    image: ${DOCKERHUB_USERNAME:-unknown}/frontend:${IMAGE_TAG:-latest}
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "4173:4173"
-    depends_on:
-      - backend
-      - gxp-service
-      - lims-service
 
 volumes:
   umbrella_local_pgdata:
-  redis_data:
   backend_uploads:
   gxp_uploads:
   lims_uploads:

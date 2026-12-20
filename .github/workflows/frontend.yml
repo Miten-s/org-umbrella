@@ -3,84 +3,65 @@ name: Frontend CI/CD
 on:
   workflow_dispatch:
   push:
-    branches: [ "development" ]
+    branches: [development]
     paths:
       - 'frontend/**'
       - '.github/workflows/frontend.yml'
-      - 'docker-compose*.yml'
+
+concurrency:
+  group: lmis-frontend-ec2
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
-  build-and-push:
-    runs-on: ubuntu-latest
-    
-    steps:
-    - uses: actions/checkout@v4
-
-    - name: Set up Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: '20'
-
-    - name: Install dependencies
-      working-directory: ./frontend
-      run: npm ci
-
-    - name: Run Prettier check
-      working-directory: ./frontend
-      run: npm run prettier:check
-
-    - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@v3
-      
-    - name: Login to Docker Hub
-      uses: docker/login-action@v3
-      with:
-        username: ${{ secrets.DOCKERHUB_USERNAME }}
-        password: ${{ secrets.DOCKERHUB_TOKEN }}
-        
-    - name: Build and push
-      uses: docker/build-push-action@v5
-      with:
-        context: ./frontend
-        push: true
-        tags: |
-          ${{ secrets.DOCKERHUB_USERNAME }}/frontend:latest
-          ${{ secrets.DOCKERHUB_USERNAME }}/frontend:${{ github.sha }}
-        build-args: |
-          VITE_API_BASE_URL=${{ secrets.VITE_API_BASE_URL || secrets.VITE_API_BASE || '/auth/v1/api' }}
-          VITE_API_GXP_BASE_URL=${{ secrets.VITE_API_GXP_BASE_URL || secrets.GXP || '/gxp/v1/api' }}
-          VITE_API_LIMS_BASE_URL=${{ secrets.VITE_API_LIMS_BASE_URL || secrets.LIMS || '/lims/v1/api' }}
-        cache-from: type=gha
-        cache-to: type=gha,mode=max
-
   deploy:
-    needs: build-and-push
+    if: github.ref == 'refs/heads/development'
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-
-    
+    env:
+      RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
     steps:
-    - name: Deploy to EC2
-      env:
-        DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-        DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-        INFISICAL_PROJECT_ID: ${{ vars.INFISICAL_PROJECT_ID }}
-        INFISICAL_MACHINE_IDENTITY_CLIENT_ID: ${{ secrets.INFISICAL_MACHINE_IDENTITY_CLIENT_ID || secrets.INFISICAL_CLIENT_ID }}
-        INFISICAL_MACHINE_IDENTITY_CLIENT_SECRET: ${{ secrets.INFISICAL_MACHINE_IDENTITY_CLIENT_SECRET || secrets.INFISICAL_CLIENT_SECRET }}
-      uses: appleboy/ssh-action@v1.0.3
-      with:
-        host: ${{ secrets.EC2_HOST }}
-        username: ${{ secrets.EC2_USERNAME }}
-        key: ${{ secrets.EC2_SSH_KEY }}
-        envs: DOCKERHUB_USERNAME,DOCKERHUB_TOKEN,INFISICAL_PROJECT_ID,INFISICAL_MACHINE_IDENTITY_CLIENT_ID,INFISICAL_MACHINE_IDENTITY_CLIENT_SECRET
-        script: |
-          cd ~/org-umbrella
-          git config --global --add safe.directory $(pwd)
-          git fetch origin development
-          git checkout development
-          git reset --hard origin/development
-          echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
-          export INFISICAL_TOKEN=$(infisical login --method=universal-auth --client-id="$INFISICAL_MACHINE_IDENTITY_CLIENT_ID" --client-secret="$INFISICAL_MACHINE_IDENTITY_CLIENT_SECRET" --plain --silent)
-          docker compose -f docker-compose.yml pull frontend
-          infisical run --projectId="$INFISICAL_PROJECT_ID" --env=prod --path=/frontend --recursive -- docker compose -f docker-compose.yml up -d --no-deps frontend
+      - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build the frontend
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL || secrets.VITE_API_BASE || '/auth/v1/api' }}
+          VITE_API_GXP_BASE_URL: ${{ secrets.VITE_API_GXP_BASE_URL || secrets.GXP || '/gxp/v1/api' }}
+          VITE_API_LIMS_BASE_URL: ${{ secrets.VITE_API_LIMS_BASE_URL || secrets.LIMS || '/lims/v1/api' }}
+        run: |
+          npm ci
+          npm run prettier:check
+          npm run build
+          tar -C dist -czf ../frontend-dist.tar.gz .
+
+      - name: Upload the release to EC2
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: frontend-dist.tar.gz,frontend/nginx/app.conf,frontend/nginx/activate-release.sh
+          target: .local/state/lmis-frontend/${{ env.RELEASE_ID }}
+
+      - name: Activate the release on host Nginx
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          envs: RELEASE_ID
+          command_timeout: 20m
+          script: |
+            set -eu
+            exec 9>"$HOME/.lmis-deploy.lock"
+            flock -w 300 9
+            cd "$HOME/.local/state/lmis-frontend/$RELEASE_ID"
+            bash frontend/nginx/activate-release.sh "$RELEASE_ID"

@@ -22,8 +22,10 @@ jobs:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_SSH_KEY }}
+          command_timeout: 20m
           script: |
-            echo "Starting Safe Docker System Prune on EC2..."
-            docker system prune -af || true
-            echo "Safe Docker System Prune completed successfully!"
+            set -eu
+            exec 9>"$HOME/.lmis-deploy.lock"
+            flock -w 300 9
+            docker system prune -af
 

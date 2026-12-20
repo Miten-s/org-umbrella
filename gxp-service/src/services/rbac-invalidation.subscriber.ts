@@ -36,6 +36,7 @@ export const handleInvalidationMessage = async (raw: string): Promise<void> => {
 /** node-redis puts a connection into subscriber mode exclusively, so this needs its own
  * connection — the shared client still has to serve normal cache reads and writes. */
 export const startRbacInvalidationSubscriber = async () => {
+  if (!redisClient) return null;
   await connectRedis();
 
   const subscriber = redisClient.duplicate();

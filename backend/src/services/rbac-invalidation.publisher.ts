@@ -14,6 +14,7 @@ export type RbacInvalidationMessage =
 export const publishRbacInvalidation = async (
   message: RbacInvalidationMessage
 ): Promise<void> => {
+  if (!redisClient) return;
   try {
     await connectRedis();
     await redisClient.publish(RBAC_INVALIDATE_CHANNEL, JSON.stringify(message));
