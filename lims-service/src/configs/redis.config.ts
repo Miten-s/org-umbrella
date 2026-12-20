@@ -1,31 +1,33 @@
-import { createClient } from "redis";
 import ENV from "../utils/environment";
 
-const redisClient = createClient({
-  url: ENV.REDIS_SERVER_URL,
-  password: ENV.REDIS_SERVER_PASSWORD, // Use the same password set in redis.conf
-  socket: {
-    // Explicit rather than the library default: back off to a 5s ceiling and keep
-    // retrying forever. Giving up would leave a subscriber permanently deaf to
-    // invalidation messages with nothing to signal it.
-    reconnectStrategy: (retries: number) => Math.min(retries * 200, 5000)
-  },
-  // While disconnected, commands fail at once instead of queuing until Redis returns —
-  // callers treat a failed cache call as a miss, so a Redis outage never hangs a request.
-  disableOfflineQueue: true
-});
+// Leave the Redis library unloaded on hosts that run without a cache.
+const redisClient = ENV.REDIS_ENABLED
+  ? (require("redis") as typeof import("redis")).createClient({
+      url: ENV.REDIS_SERVER_URL,
+      password: ENV.REDIS_SERVER_PASSWORD, // Use the same password set in redis.conf
+      socket: {
+        // Explicit rather than the library default: back off to a 5s ceiling and keep
+        // retrying forever. Giving up would leave a subscriber permanently deaf to
+        // invalidation messages with nothing to signal it.
+        reconnectStrategy: (retries: number) => Math.min(retries * 200, 5000)
+      },
+      // While disconnected, commands fail at once instead of queuing until Redis returns —
+      // callers treat a failed cache call as a miss, so a Redis outage never hangs a request.
+      disableOfflineQueue: true
+    })
+  : null;
 
 const recoveryHandlers: (() => Promise<void>)[] = [];
 let connectionLost = false;
 
-redisClient.on("error", (err) => {
+redisClient?.on("error", (err) => {
   connectionLost = true;
   console.error("Redis Client Error:", err);
 });
-redisClient.on("reconnecting", () => {
+redisClient?.on("reconnecting", () => {
   connectionLost = true;
 });
-redisClient.on("ready", () => {
+redisClient?.on("ready", () => {
   if (!connectionLost) return;
   connectionLost = false;
   for (const handler of recoveryHandlers) {
@@ -38,14 +40,14 @@ redisClient.on("ready", () => {
 /** Runs `handler` each time Redis comes back after an outage. Invalidations sent while it
  * was down were lost, so anything cached from before the outage may be stale. */
 export const onRedisRecovered = (handler: () => Promise<void>): void => {
-  recoveryHandlers.push(handler);
+  if (redisClient) recoveryHandlers.push(handler);
 };
 
 let connecting: Promise<void> | null = null;
 
 /** Never waits for Redis: a request must not block on a cache that is down. */
 export const connectRedis = async (): Promise<void> => {
-  if (redisClient.isOpen || connecting) return;
+  if (!redisClient || redisClient.isOpen || connecting) return;
   connecting = redisClient
     .connect()
     .then(() => console.log("Connected to Redis with authentication"))
@@ -65,6 +67,7 @@ export const cacheResponse = async ({
   value: any;
   ttl?: number;
 }): Promise<void> => {
+  if (!redisClient) return;
   try {
     await connectRedis();
     await redisClient.set(key, JSON.stringify(value), { EX: ttl });
@@ -75,6 +78,7 @@ export const cacheResponse = async ({
 };
 
 export const getCachedResponse = async (key: string): Promise<any | null> => {
+  if (!redisClient) return null;
   try {
     await connectRedis();
     const data = await redisClient.get(key);
@@ -86,6 +90,7 @@ export const getCachedResponse = async (key: string): Promise<any | null> => {
 };
 
 export const deleteCache = async (key: string): Promise<void> => {
+  if (!redisClient) return;
   try {
     await connectRedis();
     await redisClient.del(key);
@@ -96,6 +101,7 @@ export const deleteCache = async (key: string): Promise<void> => {
 };
 
 export const deleteCacheByPrefix = async (prefix: string): Promise<void> => {
+  if (!redisClient) return;
   try {
     await connectRedis();
     const keys = await redisClient.keys(`${prefix}*`);
