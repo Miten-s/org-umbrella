@@ -24,7 +24,6 @@ export interface LimsUser {
   location?: LimsRef | null;
   accessGroups?: LimsRef[];
   roles?: LimsRef[];
-  signature?: string;
   description?: string;
   trainingCompleted?: boolean;
   isRemoved?: boolean;
@@ -39,7 +38,6 @@ export interface LimsUserPayload {
   location?: string;
   accessGroups?: string[];
   roles?: string[];
-  signature?: string;
   description?: string;
   trainingCompleted?: boolean;
   changeReason?: string;

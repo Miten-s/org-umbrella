@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
@@ -9,10 +9,7 @@ import TextArea from "@/components/common/form/input/TextArea";
 import Switch from "@/components/common/form/switch/Switch";
 import Button from "@/components/ui/button/Button";
 import AsyncSelect from "@/components/data/AsyncSelect";
-import SignatureField, {
-  type SignatureFieldHandle
-} from "@/components/common/SignatureField";
-import { getImageUrl } from "@/services/utils.service";
+import PlatformUserPanel from "./PlatformUserPanel";
 import { useAvailablePlatformUserOptions } from "./LimsUser.options";
 import { useLimsGroupOptions } from "@/pages/lims/groups/LimsGroup.queries";
 import { useLimsLocationOptions } from "@/pages/lims/locations/LimsLocation.queries";
@@ -57,7 +54,7 @@ const seedMany = (refs: LimsRef[] | undefined) =>
     .map((ref) => ({ value: ref.id, label: String(ref.name) }));
 
 /** Grants an existing platform user access and assigns lab roles — mirrors GXP Service Users;
- * name/email/phone aren't editable here, they belong to the platform user record. */
+ * name, contact details and signature belong to the platform user and are only shown here. */
 const LimsUserForm = ({
   mode = "create",
   initialData,
@@ -77,9 +74,6 @@ const LimsUserForm = ({
   const [selectedUserName, setSelectedUserName] = useState(
     mode === "copy" ? "" : (initialData?.userName ?? "")
   );
-  // Same draw-a-signature pattern as System IT Administration's Users form —
-  // read imperatively at submit time, not through react-hook-form.
-  const signatureRef = useRef<SignatureFieldHandle>(null);
 
   // Captured once per record — also the no-change baseline `submit` diffs
   // against, so Save is a no-op when nothing actually differs from it.
@@ -107,6 +101,7 @@ const LimsUserForm = ({
   });
 
   const description = useWatch({ control, name: "description" });
+  const userId = useWatch({ control, name: "userId" });
   const busy = submitting || isSubmitting;
 
   const userSeed: AsyncOption[] | undefined =
@@ -133,15 +128,10 @@ const LimsUserForm = ({
     ) : null;
 
   const submit = (values: LimsUserFormValues) => {
-    // Only carry a signature when one was actually (re)drawn — an untouched
-    // pad on an edit must leave the existing signature alone, not blank it.
-    const signature = signatureRef.current?.getSignature();
-
     // Edit + nothing actually changed: skip the reason modal, update call,
     // and audit entry entirely — a no-op Save just closes.
     if (
       (mode === "edit" || mode === "bulk-edit") &&
-      !signature &&
       isPayloadEqual(values, initialValues)
     ) {
       (onUnchanged ?? onClose)();
@@ -154,7 +144,6 @@ const LimsUserForm = ({
       location: values.location,
       accessGroups: values.accessGroups,
       roles: values.roles,
-      ...(signature ? { signature } : {}),
       description: values.description,
       trainingCompleted: values.trainingCompleted
     });
@@ -287,12 +276,7 @@ const LimsUserForm = ({
           </div>
 
           <div className="min-w-0 md:col-span-2">
-            <Label>{t("limsSignature")}</Label>
-            <SignatureField
-              ref={signatureRef}
-              existingUrl={getImageUrl(initialData?.signature)}
-              disabled={isReadOnly}
-            />
+            <PlatformUserPanel userId={userId} />
           </div>
 
           <div className="min-w-0">

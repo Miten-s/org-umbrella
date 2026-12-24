@@ -126,6 +126,7 @@ const LimsCustomerForm = ({
       <Label required={required}>{label}</Label>
       <Input
         {...register(name)}
+        upperCase={name === "customerId"}
         disabled={isReadOnly || forceDisabled}
         error={!!errors[name]}
         hint={errors[name]?.message as string}

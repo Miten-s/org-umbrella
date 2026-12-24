@@ -275,10 +275,13 @@ class SampleTemplateFieldsDto {
   @Type(() => SampleTemplateFieldRowDto)
   fieldRows?: SampleTemplateFieldRowDto[];
 
+  @IsOptional() @IsUUID("4") inspectionPlan?: string;
+  @IsOptional() @IsString() @MaxLength(100) sopNumber?: string;
   @IsOptional() @IsUUID("4") sampleType?: string;
   @IsOptional() @IsUUID("4") project?: string;
   @IsOptional() @IsUUID("4") specification?: string;
   @IsOptional() @IsUUID("4") location?: string;
+  @IsOptional() @IsUUID("4") stockBatch?: string;
   @IsOptional() @IsUUID("4") group?: string;
   @IsOptional() @IsString() @MaxLength(150) lotNumber?: string;
   @IsOptional() @IsString() @MaxLength(150) serialNumber?: string;

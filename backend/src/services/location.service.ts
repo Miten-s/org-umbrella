@@ -66,7 +66,8 @@ const deleteLocation = async (_id: string) => {
 
 const bulkDeleteLocations = async (ids: string[]) => {
   return await Location.destroy({
-    where: { id: ids }
+    where: { id: ids },
+    individualHooks: true
   });
 };
 

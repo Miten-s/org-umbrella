@@ -115,6 +115,12 @@ export const getGxpUserContext = async (
     }) as Promise<(GxpUser & { accessGroups?: Group[] }) | null>
   ]);
 
+  // Inactive or removed on the platform: no GXP access, whatever GXP roles are still on file.
+  if (superAdminResult.active === false) {
+    await cache.del(graceKey(platformUserId));
+    return null;
+  }
+
   const permissionsResult = gxpUser
     ? await fetchPermissionsForRoleIds(gxpUser.roles ?? [])
     : { ok: true as const, permissions: [] as string[] };

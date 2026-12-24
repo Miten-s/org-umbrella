@@ -126,6 +126,7 @@ const LimsStudyForm = ({
       <Label required={required}>{label}</Label>
       <Input
         {...register(name)}
+        upperCase={name === "studyId"}
         disabled={isReadOnly || forceDisabled}
         error={!!errors[name]}
         hint={errors[name]?.message as string}

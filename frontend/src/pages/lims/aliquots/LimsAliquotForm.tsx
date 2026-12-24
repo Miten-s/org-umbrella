@@ -8,12 +8,20 @@ import Input from "@/components/common/form/input/InputField";
 import Label from "@/components/common/form/Label";
 import Button from "@/components/ui/button/Button";
 import AsyncSelect from "@/components/data/AsyncSelect";
-import SubFormGrid from "@/components/data/SubFormGrid";
 import FormHeader from "@/components/data/FormHeader";
 
 import { useLimsStockBatchOptions } from "@/pages/lims/stock-batches/LimsStockBatch.queries";
 import { seedRefOption } from "@/utils/refLabel";
 import { isPayloadEqual } from "@/lib/formChangeDetection";
+import { toast } from "@/lib/toast";
+import AliquotRowsTable from "./AliquotRowsTable";
+import {
+  MAX_ALIQUOTS,
+  aliquotsToSave,
+  duplicateAliquotId,
+  isBlankAliquot,
+  resizeAliquots
+} from "./aliquotRows";
 import {
   limsAliquotSchema,
   limsAliquotCopySchema,
@@ -88,6 +96,8 @@ const LimsAliquotForm = ({
     register,
     control,
     handleSubmit,
+    setValue,
+    getValues,
     formState: { errors, isSubmitting }
   } = useForm<LimsAliquotFormValues>({
     resolver: zodResolver(
@@ -103,6 +113,39 @@ const LimsAliquotForm = ({
   );
 
   const busy = submitting || isSubmitting;
+  const [rowsError, setRowsError] = useState<string | undefined>();
+  const spareRows = useRef<LimsAliquotRow[]>([]);
+
+  /** Opens or closes rows to match the number — once it is finished, not on every digit. */
+  const applyNumber = () => {
+    const raw = String(getValues("aliquotsNumber") ?? "").trim();
+    const count = Number(raw);
+    if (
+      raw === "" ||
+      !Number.isInteger(count) ||
+      count < 0 ||
+      count > MAX_ALIQUOTS ||
+      count === aliquots.length
+    )
+      return;
+    const next = resizeAliquots(aliquots, count, spareRows.current);
+    spareRows.current = next.spare;
+    const hidden = aliquots
+      .slice(count)
+      .filter((row) => !isBlankAliquot(row)).length;
+    if (hidden) toast(t("limsAliquotsHidden", { count: hidden }), "info");
+    setAliquots(next.rows);
+    setRowsError(undefined);
+  };
+
+  const changeRows = (next: LimsAliquotRow[]) => {
+    setAliquots(next);
+    setRowsError(undefined);
+    if (next.length !== aliquots.length) {
+      spareRows.current = [];
+      setValue("aliquotsNumber", next.length, { shouldDirty: true });
+    }
+  };
 
   const text = (
     name: keyof LimsAliquotFormValues,
@@ -115,6 +158,7 @@ const LimsAliquotForm = ({
       <Label required={required}>{label}</Label>
       <Input
         {...register(name)}
+        upperCase={name === "aliquotSetId"}
         type={type}
         disabled={isReadOnly || forceDisabled}
         error={!!errors[name]}
@@ -140,7 +184,17 @@ const LimsAliquotForm = ({
               (onUnchanged ?? onClose)();
               return;
             }
-            onSubmit({ ...values, aliquots });
+            const twice = duplicateAliquotId(aliquots);
+            if (twice) {
+              setRowsError(t("limsAliquotIdTwice", { id: twice }));
+              onInvalid?.("limsAliquotsList");
+              return;
+            }
+            onSubmit({
+              ...values,
+              aliquotsNumber: aliquots.length,
+              aliquots: aliquotsToSave(aliquots, values.aliquotSetId)
+            });
           },
           () => onInvalid?.("details")
         )}
@@ -184,24 +238,41 @@ const LimsAliquotForm = ({
               )}
             />
           </div>
-          {text("aliquotsNumber", t("limsAliquotsNumber"), false, "number")}
+          <div className="min-w-0">
+            <Label required={false}>{t("limsAliquotsNumber")}</Label>
+            <Input
+              {...register("aliquotsNumber", { onBlur: applyNumber })}
+              type="number"
+              min="0"
+              max={MAX_ALIQUOTS}
+              onKeyDown={(event) => {
+                // Enter opens the rows; it must not save the form yet.
+                if (event.key !== "Enter") return;
+                event.preventDefault();
+                applyNumber();
+              }}
+              disabled={isReadOnly}
+              error={!!errors.aliquotsNumber}
+              hint={
+                (errors.aliquotsNumber?.message as string) ??
+                (isReadOnly ? undefined : t("limsAliquotsNumberHint"))
+              }
+              className="dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+            />
+          </div>
         </div>
 
         <div
           data-section="limsAliquotsList"
           className={`min-w-0 ${page.hide("limsAliquotsList")}`}
         >
-          <SubFormGrid<LimsAliquotRow>
-            label={t("limsAliquotsList")}
+          <AliquotRowsTable
             rows={aliquots}
-            onChange={setAliquots}
+            onChange={changeRows}
+            setId={String(watched.aliquotSetId ?? "")}
             disabled={isReadOnly}
-            columns={[
-              { key: "aliquotId", header: t("limsAliquotId") },
-              { key: "description", header: t("description") },
-              { key: "quantity", header: t("limsQuantity"), type: "number" },
-              { key: "unit", header: t("limsUnit") }
-            ]}
+            canAdd={aliquots.length < MAX_ALIQUOTS}
+            error={rowsError}
           />
         </div>
 

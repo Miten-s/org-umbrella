@@ -72,7 +72,7 @@ SpecLimit.init(
     },
     min: { type: DataTypes.STRING(100), allowNull: true },
     max: { type: DataTypes.STRING(100), allowNull: true },
-    text: { type: DataTypes.STRING(255), allowNull: true },
+    text: { type: DataTypes.TEXT, allowNull: true },
     phrase: { type: DataTypes.STRING(255), allowNull: true },
     boolean: { type: DataTypes.STRING(20), allowNull: true },
     calculation: { type: DataTypes.TEXT, allowNull: true },

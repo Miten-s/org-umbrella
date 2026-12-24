@@ -1,4 +1,6 @@
 import Calibration from "../models/calibration.model";
+import CalibrationTest from "../models/calibration-test.model";
+import Analysis from "../models/analysis.model";
 import Instrument from "../models/instrument.model";
 import Group from "../models/group.model";
 import PhraseEntry from "../models/phrase-entry.model";
@@ -12,6 +14,7 @@ import {
   CreateCalibrationDto,
   UpdateCalibrationDto
 } from "../dtos/instrument.dto";
+import { assertTemplatesAssignable } from "../services/approved-templates.service";
 
 /**
  * Calibrations and their schedules. `nextMaintenanceDate` is indexed because
@@ -50,15 +53,53 @@ export const calibrationConfig: CrudConfig<Calibration> = {
       as: "owner",
       attributes: ["id", "userName", ["user_name", "name"]],
       required: false
+    },
+    {
+      model: CalibrationTest,
+      as: "tests",
+      required: false,
+      include: [
+        {
+          model: Analysis,
+          as: "analysis",
+          attributes: ["id", "analysisId", "name"],
+          required: false
+        }
+      ]
     }
   ],
+  listExcludeRelations: ["tests"],
   relationFields: {
     group: "groupId",
     instrument: "instrumentId",
     calibrationType: "calibrationTypeId",
     status: "statusId",
     owner: "ownerId"
-  }
+  },
+  validatePayload: async (payload, transaction, existing) => {
+    if (!Array.isArray(payload.tests)) return;
+    const attached = existing
+      ? await CalibrationTest.findAll({
+          where: { calibrationId: existing.id },
+          attributes: ["analysisId"],
+          transaction
+        })
+      : [];
+    await assertTemplatesAssignable(
+      payload.tests.map((row: any) => row?.analysisId),
+      new Set(attached.map((row) => row.analysisId)),
+      transaction
+    );
+  },
+  children: [
+    {
+      field: "tests",
+      model: CalibrationTest,
+      foreignKey: "calibrationId",
+      fields: ["analysisId", "sortOrder"],
+      matchKey: "analysisId"
+    }
+  ]
 };
 
 const service = buildCrudService(calibrationConfig);

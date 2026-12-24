@@ -21,6 +21,7 @@ import internalPermissionsRoutes from "./routes/internal-permissions.routes";
 import internalDirectoryRoutes from "./routes/internal-directory.routes";
 import internalServiceRolesRoutes from "./routes/internal-service-roles.routes";
 import { CUSTOM_MESSAGES } from "./utils/common.util";
+import { registerAdminAudit } from "./services/admin-audit.service";
 
 const app: Application = express();
 
@@ -50,6 +51,8 @@ app.use(
 );
 
 app.use(cookierParser());
+
+registerAdminAudit();
 
 // Connect to the database and Redis
 connectDB();

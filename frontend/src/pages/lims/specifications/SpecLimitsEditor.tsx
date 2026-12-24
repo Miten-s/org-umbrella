@@ -45,6 +45,9 @@ const LEGACY = "__legacy";
 /** Up to this many limits, groups start expanded; past it they start collapsed. */
 const AUTO_EXPAND_LIMIT = 60;
 const ROW_HEIGHT = { group: 44, template: 40, row: 48 } as const;
+/** A Blank component carries a paragraph of specification text. */
+const BLANK_ROW_HEIGHT = 96;
+const BLANK_TEXT_MAX = 5000;
 /** The `expand` endpoint's cap on template ids per call. */
 const DETAILS_BATCH = 5000;
 
@@ -300,7 +303,13 @@ const SpecLimitsEditor = ({
   const virtualizer = useVirtualizer({
     count: nodes.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: (index) => ROW_HEIGHT[nodes[index].kind],
+    estimateSize: (index) => {
+      const node = nodes[index];
+      return node.kind === "row" &&
+        componentOf(rows[node.index])?.type === "BLANK"
+        ? BLANK_ROW_HEIGHT
+        : ROW_HEIGHT[node.kind];
+    },
     getItemKey: (index) => nodes[index].key,
     overscan: 10,
     // Measures during render otherwise, which React warns about.
@@ -615,6 +624,21 @@ const SpecLimitsEditor = ({
           />
         ) : (
           display(str(row.text), "text", key, t("limsExpectedText"))
+        );
+      case "BLANK":
+        return disabled ? (
+          <p className="max-h-20 overflow-y-auto text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300">
+            {str(row.text) || "—"}
+          </p>
+        ) : (
+          <textarea
+            aria-label={`${t("limsSpecification")} ${str(row.componentName)}`}
+            placeholder={t("limsSpecTextPlaceholder")}
+            maxLength={BLANK_TEXT_MAX}
+            className={`${inputClasses} h-20 resize-none py-1.5`}
+            value={str(row.text)}
+            onChange={(event) => patch({ text: event.target.value })}
+          />
         );
       default:
         return (

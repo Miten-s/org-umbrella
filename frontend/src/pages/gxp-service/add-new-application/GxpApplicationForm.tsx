@@ -15,7 +15,7 @@ import { useAssignmentGroupOptions } from "@/pages/gxp-service/assignment-groups
 import { useWorkflowOptions } from "@/pages/gxp-service/workflows/Workflow.queries";
 import { useSupplierOptions } from "@/pages/gxp-service/suppliers/Supplier.queries";
 import { useModuleOptions } from "@/pages/gxp-service/application-software-module/Module.queries";
-import { useUserOptions } from "@/pages/system-it-admin/users/User.queries";
+import { useGxpPortalUserOptions } from "@/pages/gxp-service/users/GxpUser.queries";
 import { useLocationOptions } from "@/pages/system-it-admin/locations/Location.queries";
 import { useDepartmentOptions } from "@/pages/system-it-admin/departments/Department.queries";
 import { useApplicationRoleOptions } from "./ApplicationRole.options";
@@ -314,7 +314,7 @@ const GxpApplicationForm = ({
               control={control}
               render={({ field }) => (
                 <AsyncSelect
-                  useOptions={useUserOptions}
+                  useOptions={useGxpPortalUserOptions}
                   value={field.value}
                   onChange={field.onChange}
                   disabled={isReadOnly}
@@ -337,7 +337,7 @@ const GxpApplicationForm = ({
               control={control}
               render={({ field }) => (
                 <AsyncSelect
-                  useOptions={useUserOptions}
+                  useOptions={useGxpPortalUserOptions}
                   value={field.value}
                   onChange={field.onChange}
                   disabled={isReadOnly}

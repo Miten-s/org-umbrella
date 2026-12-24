@@ -178,6 +178,14 @@ layer(base);
   If we ever want to remove these styles, we need to add an explicit border
   color utility to any element that depends on these defaults.
 */
+/* What surrounds a page: header, footer, the page's own padding and a little slack. The bars
+   publish their real heights (usePublishedHeight); list pages fill what is left. */
+:root {
+  --app-chrome-h: calc(
+    var(--app-header-h, 85px) + var(--app-footer-h, 57px) + 3.25rem
+  );
+}
+
 @layer base {
   *,
   ::after,

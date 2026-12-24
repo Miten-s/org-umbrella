@@ -8,7 +8,7 @@ import Button from "@/components/ui/button/Button";
 import TextArea from "@/components/common/form/input/TextArea";
 import Switch from "@/components/common/form/switch/Switch";
 import AsyncSelect from "@/components/data/AsyncSelect";
-import { useUserOptions } from "@/pages/system-it-admin/users/User.queries";
+import { useGxpPortalUserOptions } from "@/pages/gxp-service/users/GxpUser.queries";
 import { isPayloadEqual } from "@/lib/formChangeDetection";
 import {
   assignmentGroupSchema,
@@ -141,7 +141,7 @@ const AssignmentGroupForm = ({
               control={control}
               render={({ field }) => (
                 <AsyncSelect
-                  useOptions={useUserOptions}
+                  useOptions={useGxpPortalUserOptions}
                   value={field.value?.userId || ""}
                   onChange={() => {}}
                   onChangeOption={(option) =>
@@ -173,7 +173,7 @@ const AssignmentGroupForm = ({
               render={({ field }) => (
                 <AsyncSelect
                   multi
-                  useOptions={useUserOptions}
+                  useOptions={useGxpPortalUserOptions}
                   value={(field.value ?? []).map((m) => m.userId)}
                   onChange={() => {}}
                   onChangeOptions={(options) =>

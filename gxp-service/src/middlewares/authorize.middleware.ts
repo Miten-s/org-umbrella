@@ -54,4 +54,18 @@ export const authorize = (entity: GxpEntity, action: GxpAction) => {
   );
 };
 
+/** Any GXP user — for the small lookups every GXP form needs, whatever it edits. */
+export const requireGxpAccess = asyncHandler(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const context = req.user?.id ? await getGxpUserContext(req.user.id) : null;
+    if (!context) {
+      return res
+        .status(403)
+        .json({ message: "You do not have access to GXP." });
+    }
+    req.access = context;
+    next();
+  }
+);
+
 export default authorize;

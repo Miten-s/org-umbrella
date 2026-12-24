@@ -1,5 +1,6 @@
 import {
   col,
+  DataTypes,
   fn,
   IncludeOptions,
   Model,
@@ -318,6 +319,14 @@ const toColumns = <M extends Model>(
   return data;
 };
 
+/** Whether records of this model belong to a lab group. A name check alone is not enough:
+ * Lab Group's own `groupId` is its business ID ("LIMS_TEST"), and comparing that with group
+ * uuids hid every group from, and refused every group edit to, anyone with access groups. */
+export const hasGroupLink = (model: ModelStatic<any>): boolean => {
+  const type = model.getAttributes().groupId?.type;
+  return Boolean(type) && !(type instanceof DataTypes.STRING);
+};
+
 /** The group filter, applied to every read. Only reached once `hasPermission` has already
  * confirmed real membership + a granted role — so an empty `accessGroupIds` here means
  * "no groups assigned to an otherwise-permitted user", which is a full-access signal
@@ -329,7 +338,7 @@ export const groupWhere = <M extends Model>(
   scope: AccessScope
 ): WhereOptions => {
   if (scope.operateAll) return {};
-  if (!Object.keys(model.getAttributes()).includes("groupId")) return {};
+  if (!hasGroupLink(model)) return {};
   // `!scope.resolved` is the closed fallback (authorize never ran) — must stay deny-all,
   // never be read as "no groups = full access" (that rule only applies to a real member).
   if (!scope.resolved) return { id: null } as WhereOptions;
@@ -635,19 +644,31 @@ export const buildCrudRepo = <M extends Model>(config: CrudConfig<M>) => {
 
 export type CrudRepo<M extends Model> = ReturnType<typeof buildCrudRepo<M>>;
 
-/** Whitespace is never meaningful in an identifier — `"spec id "` vs `"spec id"` would
- * otherwise pass the unique index as two indistinguishable rows. Applies to the business ID and `uniqueField` only. */
-const trimIdentifiers = <M extends Model>(
+const UUID_PATTERN = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** IDs are stored trimmed and in capital letters, whoever sends them — `"spec id "` vs
+ * `"spec id"` would otherwise pass the unique index as two indistinguishable rows. Applies
+ * to the business ID and the unique fields only. */
+export const normalizeIdentifiers = <M extends Model>(
   config: CrudConfig<M>,
-  data: Record<string, any>
+  data: Record<string, any>,
+  existing?: M
 ): Record<string, any> => {
   for (const field of [
     config.uniqueField,
     config.businessId?.field,
     ...(config.additionalUniqueFields ?? [])
   ]) {
-    if (field && typeof data[field] === "string")
-      data[field] = data[field].trim();
+    if (!field || typeof data[field] !== "string") continue;
+    const value = data[field].trim();
+    // A linked record's uuid (Lab User's `userId`) is not an ID anyone typed.
+    if (UUID_PATTERN.test(value)) {
+      data[field] = value;
+      continue;
+    }
+    // IDs saved before the capitals rule keep their spelling until someone changes them.
+    data[field] =
+      existing && existing.get(field) === value ? value : value.toUpperCase();
   }
   return data;
 };
@@ -793,7 +814,7 @@ export const buildCrudService = <M extends Model>(config: CrudConfig<M>) => {
     postFormat
   } = config;
   const shape = (formatted: any) => applyPostFormat(formatted, postFormat);
-  const hasGroupColumn = Object.keys(model.getAttributes()).includes("groupId");
+  const hasGroupColumn = hasGroupLink(model);
 
   /** Single-create guts minus its own transaction, shared by `create` (reject-on-collision)
    * and `bulkCreate` (warn + auto-suffix, for Copy re-submitting an untouched name). */
@@ -813,7 +834,8 @@ export const buildCrudService = <M extends Model>(config: CrudConfig<M>) => {
       : normalized;
     if (opts?.bulk)
       await assertChildrenUnclaimed(config.children, payload, transaction);
-    const mapped = toColumns(config, payload);
+    // Normalized first too, so an ID derived from this one (aliquots of a set) matches it.
+    const mapped = normalizeIdentifiers(config, toColumns(config, payload));
 
     // Before `beforeCreate`, so anything deriving from it (Stock Batch's `batchNumber`) sees the settled value.
     const withBusinessId = config.businessId
@@ -845,7 +867,7 @@ export const buildCrudService = <M extends Model>(config: CrudConfig<M>) => {
       assertGroupInScope(data.groupId, ctx.scope);
     }
 
-    trimIdentifiers(config, data);
+    normalizeIdentifiers(config, data);
 
     let warning: string | undefined;
     if (uniqueField) {
@@ -1113,7 +1135,7 @@ export const buildCrudService = <M extends Model>(config: CrudConfig<M>) => {
       assertGroupInScope(data.groupId, ctx.scope);
     }
 
-    trimIdentifiers(config, data);
+    normalizeIdentifiers(config, data, existing);
 
     if (uniqueField && data[uniqueField] !== undefined) {
       await assertUniqueCaseInsensitive(

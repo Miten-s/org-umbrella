@@ -377,7 +377,7 @@ const LimsLotList = () => {
   );
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-132px)] min-h-0">
+    <div className="flex flex-col h-[calc(100dvh-var(--app-chrome-h))] min-h-0">
       <DataTable<LimsLot>
         table={table}
         columnDefs={columnDefs}

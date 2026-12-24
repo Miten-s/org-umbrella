@@ -65,6 +65,7 @@ import {
   fetchSampleComponents,
   type SampleComponentRow
 } from "./sampleComponents.api";
+import { specificationText } from "./specificationText";
 import { valueKey, type BulkTestsStore } from "./sampleBulkStore";
 import {
   addRepeat,
@@ -106,6 +107,8 @@ interface Cell {
   /** The heading this sample's test sits under, when it isn't this row's. */
   elsewhere?: string;
   limit?: ResultLimit;
+  /** The limit as the user reads it. */
+  limitText?: string;
   status?: ResultStatus;
 }
 
@@ -124,6 +127,11 @@ interface GridRow {
   open?: boolean;
   cells: Cell[];
   differs: Set<number>;
+  /** The Specification's limit: one text when every sample shares it, else one per sample. */
+  limitText?: string;
+  limitsDiffer?: boolean;
+  /** The limits on one line: "95 – 105 % · 90 – 110 %" when they differ. */
+  limitSummary?: string;
 }
 
 interface ComponentDef {
@@ -153,13 +161,10 @@ const StatusChip = ({ status }: { status?: ResultStatus }) =>
     </span>
   ) : null;
 
-/** "1 – 10", "≥ 1" or "≤ 10"; empty when the limit isn't a range. */
-const limitRange = ({ min, max }: ResultLimit) => {
-  const low = min === undefined || min === null ? "" : String(min);
-  const high = max === undefined || max === null ? "" : String(max);
-  if (low && high) return `${low} – ${high}`;
-  return low ? `≥ ${low}` : high ? `≤ ${high}` : "";
-};
+/** Rows are one line high, except a Blank component carrying a paragraph of specification. */
+const ROW_HEIGHT = 40;
+const LONG_ROW_HEIGHT = 96;
+const LONG_TEXT = 28;
 
 const PickCellEditor = (
   props: CustomCellEditorProps & { spec: ComponentSpec; label: string }
@@ -234,6 +239,12 @@ const PickCellEditor = (
   );
 };
 
+/** Only a Blank row has nothing to enter, so it can give its height to the wording. */
+const isLong = (row?: GridRow) =>
+  row?.spec?.type === "BLANK" &&
+  ((row.limitText?.length ?? 0) > LONG_TEXT ||
+    Boolean(row.limitText?.includes("\n")));
+
 interface SampleTestsResultsGridProps {
   samples: SampleColumn[];
   store: BulkTestsStore;
@@ -265,7 +276,7 @@ const SampleTestsResultsGrid = ({
   const { theme } = useTheme();
   const gridTheme = useMemo(
     () =>
-      createAgTableTheme({ theme, rowHeight: 40 }).withParams({
+      createAgTableTheme({ theme, rowHeight: ROW_HEIGHT }).withParams({
         columnBorder: true
       }),
     [theme]
@@ -624,6 +635,7 @@ const SampleTestsResultsGrid = ({
             ? {
                 ...cell,
                 limit,
+                limitText: specificationText(c.spec, limit, pickLists),
                 status: statusOf(c.spec.type, limit, cell.value)
               }
             : cell;
@@ -651,6 +663,14 @@ const SampleTestsResultsGrid = ({
           )
             continue;
           if (onlyDiff && !differs.size) continue;
+          const limitTexts = [
+            ...new Set(
+              cells.flatMap((cell) =>
+                cell.state ? [cell.limitText ?? ""] : []
+              )
+            )
+          ];
+          const limitsDiffer = limitTexts.length > 1;
           compRows.push({
             id: `c:${key}:${analysisId}:${c.componentId}`,
             kind: "component",
@@ -663,7 +683,18 @@ const SampleTestsResultsGrid = ({
             componentId: c.componentId,
             spec: c.spec,
             cells,
-            differs
+            differs,
+            limitText: limitsDiffer
+              ? samples
+                  .flatMap((sample, i) =>
+                    cells[i].state
+                      ? [`${sample.label}: ${cells[i].limitText || "—"}`]
+                      : []
+                  )
+                  .join("\n")
+              : (limitTexts[0] ?? ""),
+            limitsDiffer,
+            limitSummary: limitTexts.map((text) => text || "—").join(" · ")
           });
         }
         if (filtering && !compRows.length) continue;
@@ -754,6 +785,7 @@ const SampleTestsResultsGrid = ({
     search,
     onlyEmpty,
     onlyDiff,
+    pickLists,
     t
   ]);
 
@@ -892,6 +924,41 @@ const SampleTestsResultsGrid = ({
         return spec.unit ? `${label} · ${spec.unit}` : label;
       },
       cellClass: "text-xs text-gray-500"
+    };
+    // Always on screen, so the limit is still there while a value is typed and after it.
+    const specificationColumn: ColDef<GridRow> = {
+      colId: "specification",
+      headerName: t("limsSpecificationLimit"),
+      pinned: "left",
+      width: 250,
+      valueGetter: (p) => p.data?.limitText ?? "",
+      cellRenderer: (p: ICellRendererParams<GridRow>) => {
+        const row = p.data!;
+        if (row.kind !== "component") return null;
+        if (!row.limitText) return <span className="text-gray-300">—</span>;
+        const long = isLong(row);
+        return (
+          <div
+            title={row.limitText}
+            className={`text-xs text-gray-700 dark:text-gray-300 ${
+              long
+                ? "h-full overflow-y-auto py-1.5 leading-4 whitespace-pre-wrap"
+                : "flex h-full items-center"
+            }`}
+          >
+            {row.limitsDiffer && long ? (
+              // Each sample shows its own wording in its column.
+              <span className="text-gray-500 italic">
+                {t("limsLimitPerSample")}
+              </span>
+            ) : long ? (
+              row.limitText
+            ) : (
+              <span className="truncate">{row.limitSummary}</span>
+            )}
+          </div>
+        );
+      }
     };
     const changed = (p: CellClassParams<GridRow>, i: number) => {
       const cell = p.data?.cells[i];
@@ -1094,16 +1161,34 @@ const SampleTestsResultsGrid = ({
                 undefined
               }
             >
-              <span className="truncate">
-                {displayValue(row.spec ?? {}, cell.value, pickLists)}
+              <span className="min-w-0 leading-4">
+                <span className="block truncate">
+                  {displayValue(row.spec ?? {}, cell.value, pickLists)}
+                </span>
+                {row.limitsDiffer && cell.limitText ? (
+                  <span className="block truncate text-[11px] font-normal text-gray-500">
+                    {cell.limitText}
+                  </span>
+                ) : null}
               </span>
               <StatusChip status={cell.status} />
             </div>
           );
         const hasResult =
           isEnterable(row.spec?.type) || row.spec?.type === "CALCULATION";
-        if (!hasResult) return "";
-        const range = cell.limit ? limitRange(cell.limit) : "";
+        if (!hasResult)
+          return row.limitsDiffer && cell.limitText ? (
+            <p
+              title={cell.limitText}
+              className="h-full overflow-y-auto py-1.5 text-xs leading-4 whitespace-pre-wrap text-gray-700 dark:text-gray-300"
+            >
+              {cell.limitText}
+            </p>
+          ) : (
+            ""
+          );
+        const range =
+          row.spec?.type === "VALUE" || row.limitsDiffer ? cell.limitText : "";
         const hint = readOnly
           ? ""
           : range
@@ -1130,10 +1215,16 @@ const SampleTestsResultsGrid = ({
           Boolean(p.data?.differs.has(i)) && !changed(p, i)
       }
     }));
-    return [nameColumn, typeColumn, ...sampleColumns];
+    return [nameColumn, typeColumn, specificationColumn, ...sampleColumns];
     // Cells read `edits` for colour; everything else arrives through the row data.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [samples, readOnly, pickLists, edits, t]);
+
+  const longRows = useRef("");
+  const longKey = rows
+    .filter(isLong)
+    .map((row) => row.id)
+    .join();
 
   // "Add to all samples" — the quick way to put a group or template on every sample.
   const [staged, setStaged] = useState<string[]>([]);
@@ -1198,7 +1289,7 @@ const SampleTestsResultsGrid = ({
     );
 
   return (
-    <div className="flex h-[calc(100dvh-7.5rem)] min-h-128 flex-col gap-3">
+    <div className="flex h-[calc(100dvh-var(--app-chrome-h))] min-h-128 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         {header}
         <div className="ml-auto" />
@@ -1300,6 +1391,15 @@ const SampleTestsResultsGrid = ({
             columnDefs={columns}
             getRowId={(p) => p.data.id}
             getRowClass={(p) => `tour-${p.data?.kind}`}
+            getRowHeight={(p) =>
+              isLong(p.data) ? LONG_ROW_HEIGHT : ROW_HEIGHT
+            }
+            // Limits arrive after the rows, which then need their height again.
+            onRowDataUpdated={(event) => {
+              if (longRows.current === longKey) return;
+              longRows.current = longKey;
+              event.api.resetRowHeights();
+            }}
             onGridReady={sheet.onGridReady}
             singleClickEdit
             enterNavigatesVertically

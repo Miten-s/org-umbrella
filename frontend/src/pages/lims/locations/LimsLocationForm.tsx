@@ -162,6 +162,7 @@ const LimsLocationForm = ({
             <Label required>{t("limsLocationId")}</Label>
             <Input
               {...register("locationId")}
+              upperCase
               disabled={isReadOnly}
               error={!!errors.locationId}
               hint={errors.locationId?.message}

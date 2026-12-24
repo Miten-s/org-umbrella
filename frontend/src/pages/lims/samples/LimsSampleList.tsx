@@ -27,6 +27,8 @@ import { useLimsSampleTemplateOptions } from "@/pages/lims/sample-templates/Lims
 import {
   CopyIcon,
   EyeIcon,
+  ListIcon,
+  PageIcon,
   PencilIcon,
   PlusIcon,
   TimeIcon,
@@ -146,6 +148,18 @@ const LimsSampleList = () => {
     [navigate]
   );
 
+  // One sample opens its own Tests & Results; several open side by side in one grid.
+  const openResults = useCallback(
+    (ids: string[]) => {
+      navigate(
+        ids.length > 1
+          ? `${PageUrl.LIMSSamplesBulk.path}?mode=edit&ids=${ids.join(",")}&tab=tests`
+          : `${workspaceUrl(ids[0])}?tab=execution`
+      );
+    },
+    [navigate]
+  );
+
   const handleCloseForm = () => {
     closeModal();
     setActiveId(null);
@@ -207,6 +221,21 @@ const LimsSampleList = () => {
             return;
           }
           openView(selection.ids);
+        }
+      },
+      {
+        key: "results",
+        label: () => t("limsResultEntry"),
+        icon: ListIcon,
+        variant: "outline",
+        permission: LIMS_PERMISSIONS.UPDATE_SAMPLE,
+        hidden: (rows) => rows.some((row) => row.isRemoved),
+        onClick: (selection) => {
+          if (selection.mode !== "ids") {
+            toast(t("editBulkFilterUnsupported"), "error");
+            return;
+          }
+          openResults(selection.ids);
         }
       },
       {
@@ -291,6 +320,7 @@ const LimsSampleList = () => {
       openCopy,
       openEdit,
       openModal,
+      openResults,
       openView,
       t,
       table
@@ -314,6 +344,25 @@ const LimsSampleList = () => {
         placement: "inline",
         permission: LIMS_PERMISSIONS.UPDATE_SAMPLE,
         onClick: (row) => openEdit([row.id])
+      },
+      {
+        key: "results",
+        label: t("limsResultEntry"),
+        icon: ListIcon,
+        placement: "menu",
+        permission: LIMS_PERMISSIONS.UPDATE_SAMPLE,
+        hidden: (row: LimsSample) => Boolean(row.isRemoved),
+        onClick: (row) => openResults([row.id])
+      },
+      {
+        key: "sampleView",
+        label: t("limsSampleView"),
+        icon: PageIcon,
+        placement: "menu",
+        permission: LIMS_PERMISSIONS.VIEW_SAMPLE,
+        hidden: (row: LimsSample) => Boolean(row.isRemoved),
+        onClick: (row) =>
+          navigate(PageUrl.LIMSSampleView.path.replace(":id", row.id))
       },
       {
         key: "audit",
@@ -357,7 +406,16 @@ const LimsSampleList = () => {
           ])
       }
     ],
-    [askCopy, compliance, openEdit, openModal, openView, t]
+    [
+      askCopy,
+      compliance,
+      navigate,
+      openEdit,
+      openModal,
+      openResults,
+      openView,
+      t
+    ]
   );
 
   // Inspection Signature and Inspection Plan details, identical on every
@@ -372,7 +430,7 @@ const LimsSampleList = () => {
   );
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-132px)] min-h-0">
+    <div className="flex flex-col h-[calc(100dvh-var(--app-chrome-h))] min-h-0">
       <DataTable<LimsSample>
         table={table}
         columnDefs={columnDefs}

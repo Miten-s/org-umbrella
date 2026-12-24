@@ -32,7 +32,7 @@ export const getUserDetail = asyncHandler(
 // review steppers. Distinct from getUserDetail above, which only ever reads req.user.
 export const getUserById = asyncHandler(
   async (req: Request, res: Response): Promise<void> => {
-    const user = await userService.getUserDetail(req.params.id as string);
+    const user = await userService.getUserDetail(req.params.id as string, true);
     if (!user) {
       res.status(404).json({ error: "User not found" });
       return;
@@ -59,27 +59,57 @@ export const updateUser = asyncHandler(
   }
 );
 
+const requestedIds = (req: Request, res: Response): string[] | null => {
+  const { ids } = req.body ?? {};
+  if (Array.isArray(ids) && ids.length) return ids;
+  res.status(400).json({ message: "An array of ids is required" });
+  return null;
+};
+
 export const deleteUser = asyncHandler(
   async (req: Request, res: Response): Promise<void> => {
-    await userService.deleteUser(req);
-    res.status(201).json({
-      message: CUSTOM_MESSAGES.ENTITY_DELETED.replace("{{ entity }}", "User")
-    });
+    await userService.setUsersRemoved(
+      [req.params.id as string],
+      true,
+      (req.user as IUser)?.id
+    );
+    res.status(201).json({ message: "User removed successfully" });
   }
 );
 
 export const bulkDeleteUsers = asyncHandler(
   async (req: Request, res: Response): Promise<void> => {
-    const { ids } = req.body;
-    if (!Array.isArray(ids) || ids.length === 0) {
-      res.status(400).json({ message: "An array of ids is required" });
-      return;
-    }
-    const result = await userService.bulkDeleteUsers(
+    const ids = requestedIds(req, res);
+    if (!ids) return;
+    const result = await userService.setUsersRemoved(
       ids,
-      (req.user as IUser)?.id?.toString()
+      true,
+      (req.user as IUser)?.id
     );
-    res.status(200).json({ message: "Users deleted", result });
+    res.status(200).json({ message: "Users removed", result });
+  }
+);
+
+export const bulkRestoreUsers = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+    const ids = requestedIds(req, res);
+    if (!ids) return;
+    const result = await userService.setUsersRemoved(ids, false);
+    res.status(200).json({ message: "Users restored", result });
+  }
+);
+
+export const bulkCopyUsers = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+    const results = await userService.bulkCopyUsers(
+      req.body.records,
+      req.user as IUser
+    );
+    res.status(201).json({
+      message: `${results.length} record(s) copied`,
+      count: results.length,
+      results
+    });
   }
 );
 

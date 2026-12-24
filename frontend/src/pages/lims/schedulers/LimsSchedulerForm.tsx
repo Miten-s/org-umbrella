@@ -148,6 +148,7 @@ const LimsSchedulerForm = ({
       ) : (
         <Input
           {...register(name)}
+          upperCase={name === "schedulerId"}
           type={type}
           disabled={isReadOnly || forceDisabled}
           error={!!errors[name]}

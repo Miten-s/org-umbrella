@@ -1,5 +1,6 @@
 import HeroImg from "@/public/images/login.svg";
 import Button from "../ui/button/Button";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -7,6 +8,7 @@ import { loginSchema } from "@/lib/schema";
 import { loginUser } from "@/services/admin.service";
 import { useNavigate } from "react-router-dom";
 import { AUTH_TOKEN_KEY, SYSTEM_ROUTES } from "@/utils/common.constants";
+import { takeSignedOutNotice } from "@/utils/inactiveSession";
 import { useAuth } from "@/context/AuthContext";
 import Label from "../common/form/Label";
 import Input from "../common/form/input/InputField";
@@ -25,6 +27,7 @@ const Login = () => {
   const { setIsAuthenticated, refreshAuth } = useAuth();
 
   const navigate = useNavigate();
+  const [notice] = useState(takeSignedOutNotice);
 
   const onSubmit = async (data: LoginFormData) => {
     try {
@@ -58,6 +61,14 @@ const Login = () => {
           <h1 className="text-3xl font-semibold mb-6 text-black text-center">
             Sign In
           </h1>
+          {notice && (
+            <p
+              role="alert"
+              className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+            >
+              {notice}
+            </p>
+          )}
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
               <Label

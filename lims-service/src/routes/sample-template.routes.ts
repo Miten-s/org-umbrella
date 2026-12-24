@@ -12,6 +12,8 @@ import PhraseEntry from "../models/phrase-entry.model";
 import Project from "../models/project.model";
 import Specification from "../models/specification.model";
 import Location from "../models/location.model";
+import InspectionPlan from "../models/inspection-plan.model";
+import StockBatch from "../models/stock-batch.model";
 import {
   buildCrudRouter,
   buildCrudService,
@@ -97,6 +99,18 @@ export const sampleTemplateConfig: CrudConfig<SampleTemplate> = {
       ],
       required: false
     },
+    {
+      model: InspectionPlan,
+      as: "inspectionPlan",
+      attributes: ["id", "inspectionId", "name"],
+      required: false
+    },
+    {
+      model: StockBatch,
+      as: "stockBatch",
+      attributes: ["id", "stockBatchId", ["stock_batch_id", "name"]],
+      required: false
+    },
     { model: SampleTemplateField, as: "fieldRows", required: false },
     {
       model: SampleTemplateTest,
@@ -117,7 +131,9 @@ export const sampleTemplateConfig: CrudConfig<SampleTemplate> = {
     sampleType: "sampleTypeId",
     project: "projectId",
     specification: "specificationId",
-    location: "locationId"
+    location: "locationId",
+    inspectionPlan: "inspectionPlanId",
+    stockBatch: "stockBatchId"
   },
   validatePayload: async (payload, transaction, existing) => {
     assertFieldRows(payload);

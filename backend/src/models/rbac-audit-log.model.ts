@@ -16,9 +16,19 @@ export type RbacAuditAction =
   | "PERMISSION_BULK_DUPLICATE"
   | "LIMS_ROLE_MIGRATE"
   | "LIMS_ROLE_SYNC"
-  | "LIMS_MIGRATION_ROLLBACK";
+  | "LIMS_MIGRATION_ROLLBACK"
+  | `${"USER" | "DEPARTMENT" | "DESIGNATION" | "LOCATION"}_${
+      "CREATE" | "UPDATE" | "REMOVE" | "RESTORE"}`;
 
-export type RbacAuditTargetType = "role" | "permission" | "user_role";
+export type RbacAuditTargetType =
+  | "role"
+  | "permission"
+  | "user_role"
+  // System IT Administration lists (services/admin-audit.service.ts)
+  | "user"
+  | "department"
+  | "designation"
+  | "location";
 
 export interface IRbacAuditLog {
   id?: string;

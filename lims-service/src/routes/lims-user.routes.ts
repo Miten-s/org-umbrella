@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Request, Response, Router } from "express";
 import LimsUser from "../models/lims-user.model";
 import UserAccessGroup from "../models/user-access-group.model";
 import UserRole from "../models/user-role.model";
@@ -15,6 +15,13 @@ import { invalidateAllUserContexts } from "../services/user-context.service";
 import { labRoleRefs } from "../services/lab-role.service";
 import { preventRoleAssignmentEscalation } from "../middlewares/role-escalation.middleware";
 import API_ROUTES from "../utils/routes";
+import asyncHandler from "../middlewares/error.middleware";
+import { authorize } from "../middlewares/authorize.middleware";
+import { getListQuery } from "../utils/pagination.util";
+import {
+  getPlatformUser,
+  searchPlatformUsers
+} from "../services/platform-users.client";
 
 /** Lab Users — LIMS never creates a person, this grants an existing platform user access.
  * `accessGroups`/`roles` arrive as id arrays, expanded into child rows for replace-set
@@ -246,6 +253,40 @@ const limsUserCrudRouter = buildCrudRouter({
 // Same independent-check pattern as role.routes.ts: an admin can't assign a Lab Role
 // that grants more than their own permission set, checked before the CRUD router runs.
 const router = Router();
+
+/** People who can still be made a Lab User. Anyone already linked is left out, removed Lab
+ * Users included: their record is restored rather than created twice. */
+router.get(
+  "/platform-users",
+  authorize("USER", "CREATE"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const { page, limit, search } = getListQuery(req.query);
+    const linked = await LimsUser.findAll({
+      attributes: ["userId"],
+      raw: true
+    });
+    res.status(200).json(
+      await searchPlatformUsers({
+        page,
+        limit,
+        search,
+        excludeIds: linked.map((row) => row.userId)
+      })
+    );
+  })
+);
+
+/** A Lab User's details, read from the main application. */
+router.get(
+  "/platform-users/:userId",
+  authorize("USER", "VIEW"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const user = await getPlatformUser(req.params.userId as string);
+    if (!user) return res.status(404).json({ message: "User not found." });
+    res.status(200).json({ data: user });
+  })
+);
+
 router.post("/", preventRoleAssignmentEscalation);
 router.post(API_ROUTES.BULK_COPY, preventRoleAssignmentEscalation);
 // Registered before "/:id" — both are one-segment PATCH routes, same ordering concern

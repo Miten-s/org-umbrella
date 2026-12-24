@@ -65,6 +65,22 @@ export const findAllUsersRepo = async (
   };
 };
 
+export const listEnabledUsersRepo = (search?: string) =>
+  GxpServiceUser.findAll({
+    where: {
+      status: "enabled",
+      ...(search ? { userName: { [Op.iLike]: `%${search}%` } } : {})
+    },
+    attributes: ["authUserId", "userName"],
+    order: [["userName", "ASC"]]
+  });
+
+/** Platform ids of every GXP user, enabled or not. */
+export const listLinkedPlatformIdsRepo = async () =>
+  (await GxpServiceUser.findAll({ attributes: ["authUserId"] })).map(
+    (user) => user.authUserId
+  );
+
 export const findUserByIdRepo = async (id: string) => {
   const doc = await GxpServiceUser.findByPk(id);
   return formatUser(doc);

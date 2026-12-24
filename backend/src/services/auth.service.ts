@@ -25,6 +25,10 @@ export const loginService = async ({
   if (!user || !(await bcrypt.compare(password, user.password))) {
     throw new Error(CUSTOM_MESSAGES.INVALID_EMAIL_PASSWORD);
   }
+  // Only after the password matched, so nobody can probe which accounts are inactive.
+  if (user.status === "disabled") {
+    throw new Error(CUSTOM_MESSAGES.ACCOUNT_INACTIVE);
+  }
 
   const token = jwt.sign({ id: user.id, email: user.email }, ENV.JWT_SECRET!, {
     expiresIn: ACCESS_TOKEN_TTL

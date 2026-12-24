@@ -7,6 +7,8 @@ import {
   CalenderIcon,
   FlaskIcon
 } from "@/public/icons";
+import { useNavItems, type ServiceKey } from "@/components/layout/navConfig";
+import { ADMIN_PERMISSIONS, hasPermission } from "@/utils/permissions";
 import { useAuth } from "@/context/AuthContext";
 import { getImageUrl } from "@/services/utils.service";
 import { PageUrl } from "@/types/utils.types";
@@ -48,6 +50,8 @@ const CsvIcon = lineIcon("M4 5h16v10H4z", "M9 19h6m-3-4v4", "m9 10 2 2 4-4");
 
 interface DashboardModule {
   id: string;
+  /** The service the card opens; shown only to people who may use it. */
+  service?: ServiceKey;
   title: string;
   description: string;
   route?: string;
@@ -58,6 +62,7 @@ interface DashboardModule {
 const modules: DashboardModule[] = [
   {
     id: "gxp",
+    service: "gxp",
     title: "GxP Services",
     description: "Manage GxP compliance activities.",
     route: PageUrl.GXPDashboard.path,
@@ -70,6 +75,7 @@ const modules: DashboardModule[] = [
   },
   {
     id: "lims",
+    service: "lims",
     title: "LIMS",
     description: "Manage lab setup, stock, instruments, and specifications.",
     route: PageUrl.LIMSDashboard.path,
@@ -158,7 +164,13 @@ const Dashboard = () => {
   const greeting = useMemo(() => pickGreeting(userName), [userName]);
   const today = formatToday();
 
-  const filtered = modules.filter((m) =>
+  const allowed = new Set(useNavItems().map((item) => item.service));
+  // Services still to come belong to no role yet, so only someone with full access sees them.
+  const seesAll = hasPermission(user, ADMIN_PERMISSIONS.OPERATE_ALL);
+  const visible = modules.filter((m) =>
+    m.service ? allowed.has(m.service) : seesAll
+  );
+  const filtered = visible.filter((m) =>
     `${m.title} ${m.description}`
       .toLowerCase()
       .includes(query.trim().toLowerCase())
@@ -250,7 +262,9 @@ const Dashboard = () => {
 
         {filtered.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-300 p-10 text-center text-sm text-gray-500 dark:border-gray-600 dark:text-gray-400">
-            No services match "{query}".
+            {visible.length
+              ? `No services match "${query}".`
+              : "You do not have access to any service yet. Please contact your administrator."}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

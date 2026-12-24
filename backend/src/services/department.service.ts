@@ -147,7 +147,8 @@ const deleteDepartment = async (id: string) => {
 
 const bulkDeleteDepartments = async (ids: string[]) => {
   return await Department.destroy({
-    where: { id: ids }
+    where: { id: ids },
+    individualHooks: true
   });
 };
 

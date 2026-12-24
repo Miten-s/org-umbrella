@@ -5,6 +5,7 @@ import {
   lookupLocations,
   lookupRoles,
   lookupUsers,
+  searchUsers,
   verifyUserPassword
 } from "../controllers/internal-directory.controller";
 
@@ -14,6 +15,7 @@ const router: Router = Router();
 router.use("/directory", authenticateInternalService);
 
 router.post("/directory/users", lookupUsers);
+router.post("/directory/users/search", searchUsers);
 router.post("/directory/locations", lookupLocations);
 router.post("/directory/departments", lookupDepartments);
 router.post("/directory/roles", lookupRoles);

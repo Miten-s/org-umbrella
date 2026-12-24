@@ -147,6 +147,7 @@ const LimsStockForm = ({
       <Label required={required}>{label}</Label>
       <Input
         {...register(name)}
+        upperCase={name === "stockId"}
         type={type}
         disabled={isReadOnly || forceDisabled}
         error={!!errors[name]}

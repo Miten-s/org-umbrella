@@ -12,6 +12,8 @@ export const CUSTOM_MESSAGES = {
   NOT_AUTHORIZED: "{{entity}} is not authorized",
   FIELD_REQUIRED: "{{entity}} is required",
   INVALID_EMAIL_PASSWORD: "Invalid email or password",
+  ACCOUNT_INACTIVE:
+    "Your account is inactive. Please contact your administrator.",
   LOGIN_SUCCESSFUL: "Login successful",
   LOGOUT_SUCCESSFUL: "Logout successful",
   SOMETHING_WENT_WRONG: "Something went wrong",

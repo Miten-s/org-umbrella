@@ -66,7 +66,8 @@ const deleteDesignation = async (_id: string) => {
 
 const bulkDeleteDesignations = async (ids: string[]) => {
   return await Designation.destroy({
-    where: { id: ids }
+    where: { id: ids },
+    individualHooks: true
   });
 };
 

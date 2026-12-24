@@ -13,6 +13,7 @@ import * as m011 from "./011-result-status";
 import * as m012 from "./012-sample-template-fields";
 import * as m013 from "./013-entity-templates";
 import * as m014 from "./014-approval-workflow";
+import * as m015 from "./015-template-calibration-fields";
 
 export const migrations: Migration[] = [
   { name: "001-initial-schema", up: m001.up },
@@ -28,7 +29,8 @@ export const migrations: Migration[] = [
   { name: "011-result-status", up: m011.up },
   { name: "012-sample-template-fields", up: m012.up },
   { name: "013-entity-templates", up: m013.up },
-  { name: "014-approval-workflow", up: m014.up }
+  { name: "014-approval-workflow", up: m014.up },
+  { name: "015-template-calibration-fields", up: m015.up }
 ];
 
 export { runMigrations, checkMigrations } from "./runner";

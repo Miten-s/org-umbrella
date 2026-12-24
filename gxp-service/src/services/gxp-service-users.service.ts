@@ -6,10 +6,16 @@ import {
   disableUserRepo,
   enableUserRepo,
   deleteUserRepo,
-  bulkDeleteUsersRepo
+  bulkDeleteUsersRepo,
+  listEnabledUsersRepo,
+  listLinkedPlatformIdsRepo
 } from "../repo/gxp-service-users.repo";
 import { fetchRolesFromAuthService } from "./inter-service-calls.service";
 import { invalidateUserContext } from "./user-context.service";
+import {
+  activePlatformUserIds,
+  searchPlatformUsers
+} from "./platform-users.client";
 import { PaginationOptions } from "../utils/pagination.util";
 
 export const createUserService = async (data: any) => {
@@ -37,6 +43,49 @@ export const getAllUsersService = async (
   );
   return { ...result, data: usersWithRoles };
 };
+
+/** Who can be named on a GXP record (manager, member, owner): enabled GXP users who are
+ * still active on the platform. Keyed by platform user id, which is what records store. */
+export const getUserOptionsService = async ({
+  page,
+  limit,
+  skip,
+  search
+}: PaginationOptions) => {
+  const enabled = await listEnabledUsersRepo(search);
+  // With the directory down, a list that may include someone inactive is better than a form
+  // nobody can fill in; the client has already logged the failure.
+  const active = await activePlatformUserIds(
+    enabled.map((user) => user.authUserId)
+  ).catch(() => null);
+  const users = active
+    ? enabled.filter((user) => active.has(user.authUserId))
+    : enabled;
+  return {
+    users: users
+      .slice(skip, skip + limit)
+      .map((user) => ({ id: user.authUserId, name: user.userName })),
+    metadata: {
+      totalCount: users.length,
+      currentPage: page,
+      limit,
+      totalPages: Math.ceil(users.length / limit)
+    }
+  };
+};
+
+/** People who can still be made a GXP user; anyone already linked is left out. */
+export const getPlatformUsersService = async ({
+  page,
+  limit,
+  search
+}: PaginationOptions) =>
+  searchPlatformUsers({
+    page,
+    limit,
+    search,
+    excludeIds: await listLinkedPlatformIdsRepo()
+  });
 
 export const getUserService = async (id: string) => {
   const user = await findUserByIdRepo(id);

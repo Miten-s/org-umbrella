@@ -8,7 +8,9 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
+  Min,
   ValidateNested
 } from "class-validator";
 import { Type } from "class-transformer";
@@ -174,6 +176,12 @@ export class UpdateInstrumentPartDto {
 
 // ─── Calibrations ───────────────────────────────────────────────────────────
 
+export class CalibrationTestRowDto {
+  @IsUUID("4", { message: "Every test needs a Test Template" })
+  analysisId!: string;
+  @IsOptional() @IsInt() sortOrder?: number;
+}
+
 export class CreateCalibrationDto {
   @IsOptional() @IsString() @MaxLength(100) calibrationId?: string;
 
@@ -185,6 +193,7 @@ export class CreateCalibrationDto {
   @IsOptional() @IsUUID("4") status?: string;
   @IsOptional() @IsUUID("4") group?: string;
   @IsOptional() @IsString() @MaxLength(50) plan?: string;
+  @IsOptional() @IsInt() @Min(1) @Max(1000) planInterval?: number;
   @IsOptional() @IsString() @MaxLength(20) planTime?: string;
   @IsOptional() @IsInt() leadTimeValue?: number;
   @IsOptional() @IsString() @MaxLength(20) leadTimeUnit?: string;
@@ -193,6 +202,12 @@ export class CreateCalibrationDto {
   @IsOptional() @IsDateString() lastMaintenanceDate?: string;
   @IsOptional() @IsDateString() nextMaintenanceDate?: string;
   @IsOptional() @IsBoolean() autoLogin?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CalibrationTestRowDto)
+  tests?: CalibrationTestRowDto[];
 }
 
 export class UpdateCalibrationDto {
@@ -203,6 +218,7 @@ export class UpdateCalibrationDto {
   @IsOptional() @IsUUID("4") status?: string;
   @IsOptional() @IsUUID("4") group?: string;
   @IsOptional() @IsString() @MaxLength(50) plan?: string;
+  @IsOptional() @IsInt() @Min(1) @Max(1000) planInterval?: number;
   @IsOptional() @IsString() @MaxLength(20) planTime?: string;
   @IsOptional() @IsInt() leadTimeValue?: number;
   @IsOptional() @IsString() @MaxLength(20) leadTimeUnit?: string;
@@ -211,6 +227,12 @@ export class UpdateCalibrationDto {
   @IsOptional() @IsDateString() lastMaintenanceDate?: string;
   @IsOptional() @IsDateString() nextMaintenanceDate?: string;
   @IsOptional() @IsBoolean() autoLogin?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CalibrationTestRowDto)
+  tests?: CalibrationTestRowDto[];
   @IsOptional() @IsString() changeReason?: string;
 }
 
