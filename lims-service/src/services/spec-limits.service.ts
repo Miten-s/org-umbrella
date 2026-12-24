@@ -24,7 +24,9 @@ const LIMITS_BY_TYPE: Record<string, string[]> = {
   CALCULATION: ["min", "max"],
   LIST: ["phrase"],
   BOOLEAN: ["boolean"],
-  TEXT: ["text"]
+  TEXT: ["text"],
+  // Not a limit to judge by: the specification wording shown on the sample.
+  BLANK: ["text"]
 };
 
 /** Free-text rows from before limits were picked from Test Templates. */
@@ -172,6 +174,9 @@ export const validateSpecLimits = async (
       if (text(row.min) && text(row.max) && Number(row.min) > Number(row.max))
         throw reject(`${label}: Min can't be greater than Max.`);
     }
+
+    if (type === "TEXT" && text(row.text).length > 255)
+      throw reject(`${label}: the expected text can't exceed 255 characters.`);
 
     if (
       type === "LIST" &&

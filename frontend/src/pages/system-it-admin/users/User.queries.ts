@@ -3,7 +3,9 @@ import { toast } from "@/lib/toast";
 import { useAsyncOptions } from "@/hooks/useAsyncOptions";
 import type { BulkSelection, ServerListParams } from "@/lib/query/listTypes";
 import {
-  bulkDeleteUser,
+  bulkCopyUser,
+  bulkRemoveUser,
+  bulkRestoreUser,
   bulkUpdateUser,
   createUser,
   fetchUserOptions,
@@ -65,18 +67,57 @@ export const useUpdateUser = () => {
   });
 };
 
-export const useBulkDeleteUser = () => {
+const usersDone = (count: number | undefined, done: string) =>
+  toast(
+    count && count > 1
+      ? `${count} users ${done} successfully.`
+      : `User ${done} successfully.`,
+    "success"
+  );
+
+export const useBulkRemoveUser = () => {
   const invalidate = useInvalidateUsers();
   return useMutation({
-    mutationFn: (selection: BulkSelection) => bulkDeleteUser(selection),
-    onSuccess: (_data, selection) => {
-      const count = selection.mode === "ids" ? selection.ids.length : undefined;
-      toast(
-        count && count > 1
-          ? `${count} users deleted successfully.`
-          : "User deleted successfully.",
-        "success"
+    mutationFn: ({
+      selection,
+      changeReason
+    }: {
+      selection: BulkSelection;
+      changeReason?: string;
+    }) => bulkRemoveUser(selection, changeReason),
+    onSuccess: (_data, { selection }) => {
+      usersDone(
+        selection.mode === "ids" ? selection.ids.length : undefined,
+        "removed"
       );
+      invalidate();
+    }
+  });
+};
+
+export const useBulkRestoreUser = () => {
+  const invalidate = useInvalidateUsers();
+  return useMutation({
+    mutationFn: ({
+      ids,
+      changeReason
+    }: {
+      ids: string[];
+      changeReason?: string;
+    }) => bulkRestoreUser(ids, changeReason),
+    onSuccess: (_data, { ids }) => {
+      usersDone(ids.length, "restored");
+      invalidate();
+    }
+  });
+};
+
+export const useBulkCopyUser = () => {
+  const invalidate = useInvalidateUsers();
+  return useMutation({
+    mutationFn: (records: Record<string, unknown>[]) => bulkCopyUser(records),
+    onSuccess: (data) => {
+      usersDone(data.count, "copied");
       invalidate();
     }
   });

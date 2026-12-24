@@ -11,6 +11,7 @@ import AsyncSelect from "@/components/data/AsyncSelect";
 import { useLimsUserOptions } from "@/pages/lims/users/LimsUser.options";
 
 import { isPayloadEqual } from "@/lib/formChangeDetection";
+import { useLimsGroupOptions } from "./LimsGroup.queries";
 import { limsGroupSchema, type LimsGroupFormValues } from "./LimsGroup.schema";
 import type {
   LimsGroup,
@@ -73,9 +74,8 @@ const LimsGroupForm = ({
       groupId: mode === "copy" ? "LIMS_" : (initialData?.groupId ?? "LIMS_"),
       name: initialData?.name ?? "",
       description: initialData?.description ?? "",
-      ownedBy: initialData?.ownedBy?.id ?? ""
-      // parentGroup intentionally not collected here — see the commented-out
-      // field below.
+      ownedBy: initialData?.ownedBy?.id ?? "",
+      parentGroup: initialData?.parentGroup?.id ?? ""
     }),
     [initialData, mode]
   );
@@ -135,6 +135,7 @@ const LimsGroupForm = ({
             <Label required>{t("limsGroupId")}</Label>
             <Input
               {...register("groupId")}
+              upperCase
               disabled={isReadOnly}
               error={!!errors.groupId}
               hint={errors.groupId?.message}
@@ -173,8 +174,6 @@ const LimsGroupForm = ({
             {err("ownedBy")}
           </div>
 
-          {/* Parent Group — commented out: no clear answer yet for what a lab admin does with
-              this field. Not in defaultValues either, so it's left untouched, not cleared, on save.
           <div className="min-w-0">
             <Label>{t("limsParentGroup")}</Label>
             <Controller
@@ -194,7 +193,6 @@ const LimsGroupForm = ({
             />
             {err("parentGroup")}
           </div>
-          */}
 
           <div className="min-w-0 md:col-span-2">
             <Label>{t("description")}</Label>

@@ -15,9 +15,13 @@ import {
   EyeIcon,
   PencilIcon,
   PlusIcon,
+  TimeIcon,
   TrashBinIcon
 } from "@/public/icons";
 import { useMemo, useState } from "react";
+import AdminAuditDialog, {
+  type AuditedRecord
+} from "@/pages/system-it-admin/AdminAuditDialog";
 import { useTranslation } from "react-i18next";
 import {
   departmentKeys,
@@ -48,6 +52,7 @@ const DepartmentList = () => {
   );
   const [deleteCount, setDeleteCount] = useState(0);
   const [deleteNames, setDeleteNames] = useState<string[]>([]);
+  const [audited, setAudited] = useState<AuditedRecord | null>(null);
   // Set instead of active/formMode while the multi-record Copy/View/Edit steppers are open.
   const [copyIds, setCopyIds] = useState<string[] | null>(null);
   const [viewIds, setViewIds] = useState<string[] | null>(null);
@@ -228,6 +233,15 @@ const DepartmentList = () => {
         onClick: (department) => openCopy([department.id])
       },
       {
+        key: "audit",
+        label: "Audit trail",
+        icon: TimeIcon,
+        placement: "menu",
+        permission: "VIEW:DEPARTMENT",
+        onClick: (department) =>
+          setAudited({ id: department.id, label: department.departmentName })
+      },
+      {
         key: "delete",
         label: "Delete department",
         icon: TrashBinIcon,
@@ -245,7 +259,7 @@ const DepartmentList = () => {
   );
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-132px)] min-h-0">
+    <div className="flex flex-col h-[calc(100dvh-var(--app-chrome-h))] min-h-0">
       <DataTable<Department>
         table={table}
         columnDefs={columnDefs}
@@ -315,6 +329,13 @@ const DepartmentList = () => {
           />
         )}
       </Modal>
+
+      <AdminAuditDialog
+        route="/departments"
+        queryKey={departmentKeys.all}
+        record={audited}
+        onClose={() => setAudited(null)}
+      />
 
       <ConfirmDialog
         isOpen={pendingDelete !== null}

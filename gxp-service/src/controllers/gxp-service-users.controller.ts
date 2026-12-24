@@ -2,6 +2,8 @@ import { Request, Response } from "express";
 import {
   createUserService,
   getAllUsersService,
+  getPlatformUsersService,
+  getUserOptionsService,
   getUserService,
   updateUserService,
   disableUserService,
@@ -26,6 +28,22 @@ export const getAllUsers = asyncHandler(async (req: Request, res: Response) => {
   const result = await getAllUsersService(paginationOptions, includeDisabled);
   res.status(200).send(result);
 });
+
+export const getUserOptions = asyncHandler(
+  async (req: Request, res: Response) => {
+    res
+      .status(200)
+      .json(await getUserOptionsService(getPaginationOptions(req.query)));
+  }
+);
+
+export const getPlatformUsers = asyncHandler(
+  async (req: Request, res: Response) => {
+    res
+      .status(200)
+      .json(await getPlatformUsersService(getPaginationOptions(req.query)));
+  }
+);
 
 export const getUserById = asyncHandler(async (req: Request, res: Response) => {
   const { id } = req.params;

@@ -5,18 +5,8 @@ import limsApi from "@/utils/lims.axios.interceptor";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import Button from "@/components/ui/button/Button";
 import type { ApprovalState } from "@/pages/lims/approvals/approvals.api";
+import ComponentLine, { type ViewComponent } from "./SampleViewLine";
 import { workspaceUrl } from "./sampleRoutes";
-
-interface ViewComponent {
-  name: string;
-  type: string | null;
-  value: string | null;
-  valueLabel: string | null;
-  unit: string | null;
-  description: string | null;
-  specLine: string | null;
-  outOfRange: boolean;
-}
 
 interface SampleView {
   sopNumber: string | null;
@@ -40,50 +30,10 @@ interface SampleView {
   approval: ApprovalState;
 }
 
-const PROMPTS: Record<string, string> = {
-  VALUE: "Enter value",
-  TEXT: "Enter your remarks",
-  LIST: "Selected value",
-  BOOLEAN: "Result",
-  DATETIME: "Performed at",
-  ENTITY: "Entity",
-  CALCULATION: "Calculated value"
-};
-
-/** One line per component: fixed text stays plain, what the user entered is italic. */
-const ComponentLine = ({ c }: { c: ViewComponent }) => {
-  const type = (c.type ?? "").toUpperCase();
-  if (type === "BLANK")
-    return <p className="text-sm">{c.specLine ?? c.description ?? "—"}</p>;
-  if (type === "DESCRIPTION")
-    return <p className="text-sm">{c.description ?? "—"}</p>;
-  const raw = c.valueLabel || c.value;
-  const shown =
-    type === "DATETIME" && raw && !Number.isNaN(Date.parse(raw))
-      ? new Date(raw).toLocaleString()
-      : type === "BOOLEAN" && raw
-        ? raw === "true"
-          ? "Yes"
-          : raw === "false"
-            ? "No"
-            : raw
-        : raw;
-  return (
-    <p className="text-sm">
-      {PROMPTS[type] ?? "Value"}:{" "}
-      {shown ? (
-        <em className={c.outOfRange ? "text-error-600" : ""}>
-          {shown}
-          {c.unit && type !== "ENTITY" ? ` ${c.unit}` : ""}
-        </em>
-      ) : (
-        <span className="text-gray-400">—</span>
-      )}
-      {c.specLine ? (
-        <span className="ml-2 text-xs text-gray-500">(Spec: {c.specLine})</span>
-      ) : null}
-    </p>
-  );
+/** Day-first, like every date result on the page: "22-12-2026 10:30". */
+const dayFirst = (date: Date) => {
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(date.getDate())}-${two(date.getMonth() + 1)}-${date.getFullYear()} ${two(date.getHours())}:${two(date.getMinutes())}`;
 };
 
 /** Client "Individual Sample View": a read-only, printable page for one sample. */
@@ -110,6 +60,26 @@ const LimsSampleViewPage = () => {
     </div>
   );
 
+  const general: [string, string | null][] = [
+    [
+      t("limsBatch"),
+      data.batch ? `${data.batch.batchId} · ${data.batch.name}` : null
+    ],
+    [t("approvalLabGroup"), data.labGroup],
+    [
+      t("limsInspectionPlan"),
+      data.inspectionPlan
+        ? `${data.inspectionPlan.inspectionId} · ${data.inspectionPlan.name}`
+        : null
+    ],
+    [
+      t("limsSampleTemplate"),
+      data.sampleTemplate
+        ? `${data.sampleTemplate.sampleTemplateId} · ${data.sampleTemplate.name}`
+        : null
+    ]
+  ];
+
   return (
     <div className="space-y-4">
       <div className="flex justify-end gap-2 print:hidden">
@@ -120,63 +90,63 @@ const LimsSampleViewPage = () => {
           {t("approvalPrint")}
         </Button>
       </div>
-      <article className="space-y-6 rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900 dark:text-white print:border-0">
+      <article className="space-y-6 rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900 dark:text-white print:border-0 print:p-0">
         <header className="flex flex-wrap justify-between gap-2 border-b border-gray-200 pb-3 text-sm dark:border-gray-800">
           <span>
             {t("approvalSopNumber")}: {data.sopNumber || "—"}
           </span>
           <span>
-            {t("approvalDate")}: {new Date().toLocaleString()}
+            {t("approvalDate")}: {dayFirst(new Date())}
           </span>
         </header>
-        <h1 className="text-lg font-semibold">
+        <h1 className="text-center text-lg font-bold">
           {t("approvalSampleInfoFor")}: {data.sampleId}
           {data.sampleName ? `: ${data.sampleName}` : ""}
         </h1>
 
-        <section className="space-y-1">
+        <section className="space-y-2">
           <h2 className="font-semibold">{t("approvalGeneralInfo")}</h2>
-          {info(
-            t("limsBatch"),
-            data.batch ? `${data.batch.batchId} · ${data.batch.name}` : null
-          )}
-          {info(t("approvalLabGroup"), data.labGroup)}
-          {info(
-            t("limsInspectionPlan"),
-            data.inspectionPlan
-              ? `${data.inspectionPlan.inspectionId} · ${data.inspectionPlan.name}`
-              : null
-          )}
-          {info(
-            t("limsSampleTemplate"),
-            data.sampleTemplate
-              ? `${data.sampleTemplate.sampleTemplateId} · ${data.sampleTemplate.name}`
-              : null
-          )}
-          {info(t("status"), data.status)}
+          <table className="w-full border-collapse text-sm">
+            <tbody>
+              {general.map(([label, value]) => (
+                <tr key={label}>
+                  <th
+                    scope="row"
+                    className="w-1/3 border border-gray-300 px-3 py-2 text-left font-semibold dark:border-gray-700"
+                  >
+                    {label}
+                  </th>
+                  <td className="border border-gray-300 px-3 py-2 dark:border-gray-700">
+                    {value || "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
 
-        <section className="space-y-4">
+        <section className="space-y-5">
           <h2 className="font-semibold">{t("approvalTestInfo")}</h2>
           {data.tests.length ? (
             data.tests.map((test, index) => (
               <div key={test.testId} className="space-y-2">
-                <h3 className="font-medium">
-                  {t("approvalTestN", { n: index + 1 })}: {test.name}
-                  {test.repeatNumber > 1 ? ` (#${test.repeatNumber})` : ""}
-                  {test.result ? ` — ${test.result}` : ""}
+                <h3 className="break-after-avoid font-semibold">
+                  {index + 1}) {test.name || test.testId}
+                  {test.repeatNumber > 1 ? ` (#${test.repeatNumber})` : ""}:
                 </h3>
-                {test.components.map((c, i) => (
-                  <div
-                    key={i}
-                    className="border-l-2 border-gray-200 pl-3 dark:border-gray-700"
-                  >
-                    <div className="text-xs font-semibold uppercase text-gray-500">
-                      {c.name}
-                    </div>
-                    <ComponentLine c={c} />
-                  </div>
-                ))}
+                <div className="space-y-2 pl-5">
+                  {test.components.map((c, i) => (
+                    <ComponentLine key={i} c={c} />
+                  ))}
+                  {test.result ? (
+                    <p className="text-sm">
+                      <strong className="font-semibold">
+                        {t("sampleViewTestResult")}:
+                      </strong>{" "}
+                      {test.result}
+                    </p>
+                  ) : null}
+                </div>
               </div>
             ))
           ) : (
@@ -190,8 +160,7 @@ const LimsSampleViewPage = () => {
             signed.map((row) => (
               <div key={row.id} className="text-sm">
                 {row.inspectionStatus}: {row.status} by {row.doneByName ?? "—"}{" "}
-                on{" "}
-                {row.doneDate ? new Date(row.doneDate).toLocaleString() : "—"}
+                on {row.doneDate ? dayFirst(new Date(row.doneDate)) : "—"}
                 {row.inspectionText ? ` — “${row.inspectionText}”` : ""}
               </div>
             ))
@@ -202,6 +171,7 @@ const LimsSampleViewPage = () => {
 
         <section className="space-y-1">
           <h2 className="font-semibold">{t("approvalOtherInfo")}</h2>
+          {info(t("status"), data.status)}
           {info(t("description"), data.description)}
           {info(t("approvalComments"), data.comments)}
         </section>

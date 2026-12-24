@@ -25,11 +25,14 @@ export interface LimsSampleTemplate {
   idText?: string;
   /** Which sample fields this template uses and what it calls them. */
   fieldRows?: SampleFieldRow[];
+  inspectionPlan?: (LimsRef & { inspectionId?: string }) | null;
+  sopNumber?: string;
   sampleType?: LimsRef | null;
   project?: LimsRef | null;
   specification?: LimsRef | null;
   location?: LimsRef | null;
   group?: LimsRef | null;
+  stockBatch?: LimsRef | null;
   lotNumber?: string;
   serialNumber?: string;
   loginDate?: string;
@@ -50,11 +53,14 @@ export interface LimsSampleTemplatePayload {
   sampleName?: string;
   idText?: string;
   fieldRows?: SampleFieldRow[];
+  inspectionPlan?: string;
+  sopNumber?: string;
   sampleType?: string;
   project?: string;
   specification?: string;
   location?: string;
   group?: string;
+  stockBatch?: string;
   lotNumber?: string;
   serialNumber?: string;
   loginDate?: string;

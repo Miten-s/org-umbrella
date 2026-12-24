@@ -192,6 +192,7 @@ const LimsTestGroupForm = ({
             <Label required>{t("limsTestGroupId")}</Label>
             <Input
               {...register("testGroupId")}
+              upperCase
               disabled={identityLocked}
               error={!!errors.testGroupId}
               hint={errors.testGroupId?.message}

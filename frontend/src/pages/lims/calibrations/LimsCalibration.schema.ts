@@ -19,6 +19,14 @@ const limsCalibrationBaseSchema = z.object({
   calibrationType: z.string().max(500).optional(),
   status: z.string().max(500).optional(),
   plan: z.string().max(500).optional(),
+  planInterval: z
+    .string()
+    .regex(/^\d*$/, "Enter a whole number")
+    .refine((v) => !v || (Number(v) >= 1 && Number(v) <= 1000), {
+      message: "Enter a number from 1 to 1000"
+    })
+    .optional(),
+  tests: z.array(z.string()).optional(),
   planTime: z.string().max(500).optional(),
   leadTimeValue: z.union([z.number(), z.string()]).optional(),
   leadTimeUnit: z.string().max(500).optional(),

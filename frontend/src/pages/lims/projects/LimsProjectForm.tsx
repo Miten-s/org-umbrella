@@ -118,6 +118,7 @@ const LimsProjectForm = ({
       <Label required={required}>{label}</Label>
       <Input
         {...register(name)}
+        upperCase={name === "projectId" || name === "code"}
         disabled={isReadOnly || forceDisabled}
         error={!!errors[name]}
         hint={errors[name]?.message as string}

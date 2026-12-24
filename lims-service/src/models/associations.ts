@@ -24,6 +24,7 @@ import InstrumentPart from "./instrument-part.model";
 import InstrumentParameterValue from "./instrument-parameter-value.model";
 import MaintenanceRecord from "./maintenance-record.model";
 import Calibration from "./calibration.model";
+import CalibrationTest from "./calibration-test.model";
 import InspectionPlan from "./inspection-plan.model";
 import InspectionPersonnel from "./inspection-personnel.model";
 import Analysis from "./analysis.model";
@@ -250,6 +251,15 @@ export const registerAssociations = () => {
   });
   Calibration.belongsTo(PhraseEntry, { as: "status", foreignKey: "statusId" });
   Calibration.belongsTo(LimsUser, { as: "owner", foreignKey: "ownerId" });
+  Calibration.hasMany(CalibrationTest, {
+    as: "tests",
+    foreignKey: "calibrationId",
+    onDelete: "CASCADE"
+  });
+  CalibrationTest.belongsTo(Analysis, {
+    as: "analysis",
+    foreignKey: "analysisId"
+  });
   Instrument.hasMany(Calibration, {
     as: "calibrations",
     foreignKey: "instrumentId"
@@ -408,6 +418,14 @@ export const registerAssociations = () => {
   SampleTemplate.belongsTo(Location, {
     as: "location",
     foreignKey: "locationId"
+  });
+  SampleTemplate.belongsTo(InspectionPlan, {
+    as: "inspectionPlan",
+    foreignKey: "inspectionPlanId"
+  });
+  SampleTemplate.belongsTo(StockBatch, {
+    as: "stockBatch",
+    foreignKey: "stockBatchId"
   });
   SampleTemplate.hasMany(SampleTemplateField, {
     as: "fieldRows",

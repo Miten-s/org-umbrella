@@ -56,7 +56,7 @@ export class LimitRowDto {
   @IsOptional() @IsUUID("4") sourceTestGroupId?: string;
   @IsOptional() @IsString() @MaxLength(100) min?: string;
   @IsOptional() @IsString() @MaxLength(100) max?: string;
-  @IsOptional() @IsString() @MaxLength(255) text?: string;
+  @IsOptional() @IsString() @MaxLength(5000) text?: string;
   @IsOptional() @IsString() @MaxLength(255) phrase?: string;
   @IsOptional() @IsString() @MaxLength(20) boolean?: string;
   @IsOptional() @IsString() calculation?: string;

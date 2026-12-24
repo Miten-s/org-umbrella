@@ -17,7 +17,18 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   success?: boolean;
   error?: boolean;
   hint?: string;
+  /** For ID fields: whatever is typed or pasted becomes capital letters. */
+  upperCase?: boolean;
 }
+
+/** Rewrites the input itself, so the form stores exactly what is on screen. */
+const toUpperCaseInPlace = (input: HTMLInputElement) => {
+  const upper = input.value.toUpperCase();
+  if (upper === input.value) return;
+  const { selectionStart, selectionEnd } = input;
+  input.value = upper;
+  input.setSelectionRange(selectionStart, selectionEnd);
+};
 
 const Input: FC<InputProps> = forwardRef<HTMLInputElement, InputProps>(
   (
@@ -36,6 +47,7 @@ const Input: FC<InputProps> = forwardRef<HTMLInputElement, InputProps>(
       success = false,
       error = false,
       hint,
+      upperCase = false,
       ...props
     },
     ref
@@ -69,7 +81,14 @@ const Input: FC<InputProps> = forwardRef<HTMLInputElement, InputProps>(
           name={name}
           placeholder={placeholder}
           value={value}
-          onChange={onChange}
+          onChange={
+            upperCase
+              ? (event) => {
+                  toUpperCaseInPlace(event.target);
+                  onChange?.(event);
+                }
+              : onChange
+          }
           min={min}
           max={max}
           step={step}

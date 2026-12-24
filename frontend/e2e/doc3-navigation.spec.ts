@@ -2,19 +2,21 @@ import { test, expect, type Page } from "@playwright/test";
 import { api, RUN } from "./helpers";
 
 /**
- * The navigation and approval surfaces from "Update doc3".
+ * The header menus from "Update doc4" and the approval surfaces from "Update doc3".
  *
- * These run in a real browser because the behaviour they cover is hover- and
- * portal-driven: jsdom mis-fires the pointer transitions the cascade depends
- * on, so a passing component test does not prove the menu actually opens.
+ * These run in a real browser because the menus open on a real mouse hover: jsdom has no
+ * pointer type, so a passing component test does not prove the menu actually opens.
  */
 
-/** Opens the single header menu the way a mouse user does. */
-const openMenu = async (page: Page) => {
-  const trigger = page.getByRole("button", { name: /^Menu$/ });
-  await expect(trigger).toBeVisible();
-  await trigger.hover();
-  return trigger;
+/** Opens one of the header's menus the way a mouse user does. */
+const openMenu = async (page: Page, group: string) => {
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: group, exact: true })
+    .hover();
+  const menu = page.getByRole("menu", { name: group, exact: true });
+  await expect(menu).toBeVisible();
+  return menu;
 };
 
 test.beforeEach(async ({ page }) => {
@@ -22,16 +24,7 @@ test.beforeEach(async ({ page }) => {
   await page.waitForLoadState("networkidle");
 });
 
-test("the header carries one menu, not seven", async ({ page }) => {
-  await expect(page.getByRole("button", { name: /^Menu$/ })).toHaveCount(1);
-  // The group names must not be sitting across the header.
-  await expect(page.getByRole("navigation")).not.toContainText("Master Data");
-});
-
-test("all seven groups stack in one column inside the dropdown", async ({
-  page
-}) => {
-  await openMenu(page);
+test("all seven groups are spread across the header", async ({ page }) => {
   for (const group of [
     "Access Control",
     "Master Data",
@@ -42,43 +35,19 @@ test("all seven groups stack in one column inside the dropdown", async ({
     "Lab Executions"
   ])
     await expect(
-      page.getByRole("menuitem", { name: group, exact: true })
+      page.getByRole("banner").getByRole("button", { name: group, exact: true })
     ).toBeVisible();
 });
 
-test("hovering a group cascades its pages to the right", async ({ page }) => {
-  await openMenu(page);
-  await page
-    .getByRole("menuitem", { name: "Material Management", exact: true })
-    .hover();
-  const pane = page.getByRole("menu", { name: "Material Management" });
-  await expect(
-    pane.getByRole("menuitem", { name: "Stock Items", exact: true })
-  ).toBeVisible();
-  // Stock Batches belongs here now, not under Lab Executions.
-  await expect(
-    pane.getByRole("menuitem", { name: "Stock Batches", exact: true })
-  ).toBeVisible();
-});
-
-test("hovering a page cascades Open and Add, and Add navigates", async ({
+test("a page opens in one click and the header shows its path", async ({
   page
 }) => {
-  await openMenu(page);
-  await page.getByRole("menuitem", { name: "Lab Setup", exact: true }).hover();
-  await page
-    .getByRole("menu", { name: "Lab Setup", exact: true })
-    .getByRole("menuitem", { name: "Test Templates", exact: true })
-    .hover();
-  const actions = page.getByRole("menu", {
-    name: "Test Templates",
-    exact: true
-  });
-  await expect(
-    actions.getByRole("menuitem", { name: "Open", exact: true })
-  ).toBeVisible();
-  await actions.getByRole("menuitem", { name: "Add", exact: true }).click();
-  await expect(page).toHaveURL(/\/lims\/analyses\/new$/);
+  const menu = await openMenu(page, "Access Control");
+  await menu.getByRole("menuitem", { name: "Lab Groups", exact: true }).click();
+  await expect(page).toHaveURL(/\/lims\/groups$/);
+  const path = page.getByRole("navigation", { name: "You are here" });
+  await expect(path).toContainText("Access Control");
+  await expect(path).toContainText("Lab Groups");
 });
 
 test("every Approvals queue opens and renders its own columns", async ({
@@ -92,18 +61,8 @@ test("every Approvals queue opens and renders its own columns", async ({
     ["Group Approvals", /\/lims\/approvals\/group$/, "Assigned on"]
   ];
   for (const [name, url, column] of queues) {
-    await openMenu(page);
-    await page
-      .getByRole("menuitem", { name: "Approvals", exact: true })
-      .hover();
-    await page
-      .getByRole("menu", { name: "Approvals", exact: true })
-      .getByRole("menuitem", { name, exact: true })
-      .hover();
-    await page
-      .getByRole("menu", { name, exact: true })
-      .getByRole("menuitem", { name: "Open", exact: true })
-      .click();
+    const menu = await openMenu(page, "Approvals");
+    await menu.getByRole("menuitem", { name, exact: true }).click();
     await expect(page).toHaveURL(url);
     await expect(
       page.getByRole("heading", { name, exact: true })

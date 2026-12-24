@@ -6,10 +6,30 @@ import {
   CrudConfig
 } from "../utils/crud-factory";
 import { CreateGroupDto, UpdateGroupDto } from "../dtos/master-data.dto";
-import { invalidateAllUserContexts } from "../services/user-context.service";
+import {
+  expandGroupIds,
+  invalidateAllUserContexts
+} from "../services/user-context.service";
 
-/** Lab Groups — the access partition itself. NOT group-filtered by its own rule (no
- * `groupId` column); visibility is governed by VIEW:GROUP alone. */
+/** Lab Groups — the access partition itself. NOT group-filtered by its own rule (its
+ * `groupId` is a business ID, see `hasGroupLink`); visibility is governed by VIEW:GROUP alone. */
+
+/** A group placed under itself or one of its own sub-groups would make a loop. */
+const assertParentIsNotSubGroup = async (
+  payload: Record<string, any>,
+  existing?: Group | null
+) => {
+  const parentId = payload.parentGroup as string | undefined;
+  if (!parentId || !existing) return;
+  if ((await expandGroupIds([existing.id])).includes(parentId)) {
+    throw Object.assign(
+      new Error(
+        "A lab group cannot have itself or one of its sub-groups as parent."
+      ),
+      { statusCode: 400 }
+    );
+  }
+};
 
 /** Keeps `ownedByName` in step with `ownedBy`. Absent means "not being changed" on a
  * PATCH; an empty value clears both. */
@@ -37,6 +57,9 @@ export const groupConfig: CrudConfig<Group> = {
     }
   ],
   relationFields: { parentGroup: "parentGroupId" },
+
+  validatePayload: (payload, _transaction, existing) =>
+    assertParentIsNotSubGroup(payload, existing),
 
   // The owner's name is denormalised alongside the id (cross-database, can't join) — without
   // this, `postFormat` below always produced `{ id, name: "" }`, showing the raw uuid.

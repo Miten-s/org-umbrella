@@ -183,6 +183,7 @@ const LimsInstrumentForm = ({
       ) : (
         <Input
           {...register(name)}
+          upperCase={name === "instrumentId"}
           type={type}
           disabled={isReadOnly || forceDisabled}
           error={!!errors[name]}

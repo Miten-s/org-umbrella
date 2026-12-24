@@ -12,11 +12,17 @@ export const limsSampleTemplateSchema = z.object({
     .max(200, "Name must not exceed 200 characters"),
   sampleName: z.string().max(200).optional(),
   idText: z.string().max(255).optional(),
+  inspectionPlan: z.string().optional(),
+  sopNumber: z
+    .string()
+    .max(100, "SOP number must not exceed 100 characters")
+    .optional(),
   sampleType: z.string().optional(),
   project: z.string().optional(),
   specification: z.string().optional(),
   location: z.string().optional(),
   group: z.string().optional(),
+  stockBatch: z.string().optional(),
   lotNumber: z.string().max(150).optional(),
   serialNumber: z.string().max(150).optional(),
   loginDate: z.string().optional(),

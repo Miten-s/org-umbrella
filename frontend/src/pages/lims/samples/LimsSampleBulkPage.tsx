@@ -33,11 +33,13 @@ import {
 import { fetchLimsSpecificationOptions } from "@/pages/lims/specifications/LimsSpecification.api";
 import { fetchLimsLocationOptions } from "@/pages/lims/locations/LimsLocation.api";
 import { fetchLimsGroupOptions } from "@/pages/lims/groups/LimsGroup.api";
+import { fetchLimsInspectionPlanOptions } from "@/pages/lims/inspection-plans/LimsInspectionPlan.api";
 import { fetchLimsStockBatchOptions } from "@/pages/lims/stock-batches/LimsStockBatch.api";
 import { useSampleTypeOptions } from "@/pages/lims/phrases/LimsPhrase.queries";
 import { useReleasedLimsSpecificationOptions } from "@/pages/lims/specifications/LimsSpecification.queries";
 import { useLimsLocationOptions } from "@/pages/lims/locations/LimsLocation.queries";
 import { useLimsGroupOptions } from "@/pages/lims/groups/LimsGroup.queries";
+import { useLimsInspectionPlanOptions } from "@/pages/lims/inspection-plans/LimsInspectionPlan.queries";
 import { useLimsStockBatchOptions } from "@/pages/lims/stock-batches/LimsStockBatch.queries";
 import { fetchLimsSampleTemplateById } from "@/pages/lims/sample-templates/LimsSampleTemplate.api";
 import { MAX_BULK_CREATE } from "@/lib/limsBulk";
@@ -233,6 +235,24 @@ const SampleBulkWorkspacePage = () => {
         section: general,
         type: "text",
         get: (r) => r.idText ?? ""
+      },
+      {
+        key: "inspectionPlan",
+        label: t("limsInspectionPlan"),
+        section: general,
+        type: "ref",
+        useOptions: useLimsInspectionPlanOptions,
+        search: fetchLimsInspectionPlanOptions,
+        get: (r) => r.inspectionPlan?.id ?? "",
+        refLabel: (r) => r.inspectionPlan?.name ?? ""
+      },
+      {
+        key: "sopNumber",
+        label: t("approvalSopNumber"),
+        section: general,
+        type: "text",
+        maxLength: 100,
+        get: (r) => r.sopNumber ?? ""
       },
       {
         key: "sampleType",

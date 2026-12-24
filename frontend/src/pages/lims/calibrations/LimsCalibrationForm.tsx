@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
 
@@ -11,6 +11,7 @@ import { SelectDropdown } from "@/components/ui/dropdown/SelectDropdown";
 import Button from "@/components/ui/button/Button";
 import AsyncSelect from "@/components/data/AsyncSelect";
 
+import { useLimsApprovedAnalysisOptions } from "@/pages/lims/analyses/LimsAnalysis.queries";
 import { useLimsInstrumentOptions } from "@/pages/lims/instruments/LimsInstrument.queries";
 import {
   useCalibrationStatusOptions,
@@ -18,6 +19,7 @@ import {
 } from "@/pages/lims/phrases/LimsPhrase.queries";
 import { useLimsUserOptions } from "@/pages/lims/users/LimsUser.options";
 import { isPayloadEqual } from "@/lib/formChangeDetection";
+import { CALIBRATION_PLANS, nextDueDate } from "./calibrationPlan";
 import {
   limsCalibrationSchema,
   limsCalibrationCopySchema,
@@ -84,6 +86,12 @@ const LimsCalibrationForm = ({
       calibrationType: initialData?.calibrationType?.id ?? "",
       status: initialData?.status?.id ?? "",
       plan: initialData?.plan ?? "",
+      planInterval: initialData?.planInterval
+        ? String(initialData.planInterval)
+        : "",
+      tests: [...(initialData?.tests ?? [])]
+        .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+        .map((row) => row.analysisId),
       planTime: initialData?.planTime ?? "",
       leadTimeValue: initialData?.leadTimeValue ?? "",
       leadTimeUnit: initialData?.leadTimeUnit ?? "",
@@ -100,6 +108,8 @@ const LimsCalibrationForm = ({
     register,
     control,
     handleSubmit,
+    setValue,
+    getValues,
     formState: { errors, isSubmitting }
   } = useForm<LimsCalibrationFormValues>({
     resolver: zodResolver(
@@ -109,6 +119,23 @@ const LimsCalibrationForm = ({
   });
 
   const busy = submitting || isSubmitting;
+  const plan = useWatch({ control, name: "plan" });
+  const planUnit = CALIBRATION_PLANS.find((p) => p.value === plan)?.unitKey;
+
+  /** The next date follows the frequency and the last date; it can still be typed over. */
+  const updateNextDate = () => {
+    const values = getValues();
+    const next = nextDueDate(
+      values.lastMaintenanceDate,
+      values.plan,
+      values.planInterval
+    );
+    if (next)
+      setValue("nextMaintenanceDate", next, {
+        shouldDirty: true,
+        shouldValidate: true
+      });
+  };
 
   const text = (
     name: keyof LimsCalibrationFormValues,
@@ -127,7 +154,10 @@ const LimsCalibrationForm = ({
             <DateField
               mode={type}
               value={field.value as string}
-              onChange={field.onChange}
+              onChange={(value) => {
+                field.onChange(value);
+                if (name === "lastMaintenanceDate") updateNextDate();
+              }}
               onBlur={field.onBlur}
               disabled={isReadOnly}
               error={!!errors[name]}
@@ -139,6 +169,7 @@ const LimsCalibrationForm = ({
       ) : (
         <Input
           {...register(name)}
+          upperCase={name === "calibrationId"}
           type={type}
           disabled={isReadOnly || forceDisabled}
           error={!!errors[name]}
@@ -163,7 +194,17 @@ const LimsCalibrationForm = ({
             (onUnchanged ?? onClose)();
             return;
           }
-          onSubmit({ ...values });
+          onSubmit({
+            ...values,
+            planInterval:
+              values.plan && values.planInterval
+                ? Number(values.planInterval)
+                : null,
+            tests: (values.tests ?? []).map((analysisId, sortOrder) => ({
+              analysisId,
+              sortOrder
+            }))
+          });
         })}
         className="min-w-0 space-y-4"
       >
@@ -247,13 +288,77 @@ const LimsCalibrationForm = ({
               render={({ field }) => (
                 <SelectDropdown
                   value={field.value ?? ""}
-                  onChange={field.onChange}
-                  options={[
-                    { label: "Daily", value: "Daily" },
-                    { label: "Monthly", value: "Monthly" },
-                    { label: "Yearly", value: "Yearly" }
-                  ]}
+                  onChange={(value) => {
+                    field.onChange(value);
+                    updateNextDate();
+                  }}
+                  options={CALIBRATION_PLANS.map((p) => ({
+                    label: t(p.labelKey),
+                    value: p.value
+                  }))}
+                  disabled={isReadOnly}
                   placeholder={t("select", { entity: t("limsPlan") })}
+                />
+              )}
+            />
+          </div>
+          <div className="min-w-0">
+            <Label>{t("limsFrequency")}</Label>
+            <Controller
+              name="planInterval"
+              control={control}
+              render={({ field }) => (
+                <div className="flex items-center gap-3">
+                  <span className="text-sm text-gray-600 dark:text-gray-400">
+                    {t("limsFrequencyEvery")}
+                  </span>
+                  <div className="w-28">
+                    <Input
+                      type="number"
+                      min="1"
+                      aria-label={t("limsFrequency")}
+                      placeholder="1"
+                      value={field.value ?? ""}
+                      onChange={(event) => {
+                        field.onChange(event.target.value);
+                        updateNextDate();
+                      }}
+                      onBlur={field.onBlur}
+                      disabled={isReadOnly || !planUnit}
+                      error={!!errors.planInterval}
+                      className="dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </div>
+                  <span className="text-sm text-gray-600 dark:text-gray-400">
+                    {planUnit ? t(planUnit) : t("limsPickPlanFirst")}
+                  </span>
+                </div>
+              )}
+            />
+            {errors.planInterval ? (
+              <p className="mt-1 text-xs text-red-500">
+                {errors.planInterval.message}
+              </p>
+            ) : null}
+          </div>
+          <div className="col-span-full min-w-0">
+            <Label required={false}>{t("limsRelatedTests")}</Label>
+            <Controller
+              name="tests"
+              control={control}
+              render={({ field }) => (
+                <AsyncSelect
+                  multi
+                  useOptions={useLimsApprovedAnalysisOptions}
+                  value={field.value ?? []}
+                  onChange={field.onChange}
+                  disabled={isReadOnly}
+                  placeholder={t("select", { entity: t("limsRelatedTests") })}
+                  initialSelectedOptions={initialData?.tests?.flatMap((row) =>
+                    row.analysis?.name
+                      ? [{ value: row.analysisId, label: row.analysis.name }]
+                      : []
+                  )}
                 />
               )}
             />
@@ -276,6 +381,7 @@ const LimsCalibrationForm = ({
                     { label: "Second", value: "Second" }
                   ]}
                   placeholder={t("select", { entity: t("limsLeadTimeUnit") })}
+                  disabled={isReadOnly}
                 />
               )}
             />
@@ -319,6 +425,7 @@ const LimsCalibrationForm = ({
                 <div className="flex items-center gap-3 py-2">
                   <Switch
                     checked={Boolean(field.value)}
+                    disabled={isReadOnly}
                     onChange={field.onChange}
                     label={field.value ? t("yes") : t("no")}
                   />

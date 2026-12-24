@@ -29,7 +29,6 @@ import { useApplicationOptions } from "@/pages/gxp-service/add-new-application/A
 import { useEnvironmentOptions } from "@/pages/gxp-service/environments/Environment.queries";
 import { useAssignmentGroupOptions } from "@/pages/gxp-service/assignment-groups/AssignmentGroup.queries";
 import { useWorkflowOptions } from "@/pages/gxp-service/workflows/Workflow.queries";
-import { useModuleOptions } from "@/pages/gxp-service/application-software-module/Module.queries";
 import type { AsyncOption } from "@/lib/query/listTypes";
 import { getGxpImageUrl } from "@/services/utils.service";
 import {
@@ -296,6 +295,18 @@ const buildOptionsFromPairs = (
   return results;
 };
 
+const MODULE_REQUIRED = "Please select at least one module.";
+
+const moduleOptionsFrom = (modules: any): MultiSelectOption[] =>
+  (Array.isArray(modules) ? modules : [])
+    .map((m: any) => ({
+      value: normalizeMixedId(m),
+      text:
+        (typeof m === "object" && (m?.moduleName ?? m?.name)) ||
+        normalizeMixedId(m)
+    }))
+    .filter((option) => option.value);
+
 const buildRoleOptionsFromValues = (values: any): MultiSelectOption[] => {
   if (!Array.isArray(values)) return [];
   return values
@@ -361,6 +372,7 @@ const GxpServiceRequestForm = ({
     control,
     handleSubmit,
     reset,
+    getValues,
     setValue,
     setError,
     clearErrors,
@@ -377,6 +389,7 @@ const GxpServiceRequestForm = ({
   });
   const selectedGroupLocation = useWatch({ control, name: "groupLocation" });
   const selectedRoles = useWatch({ control, name: "applicationRoles" });
+  const selectedModules = useWatch({ control, name: "applicationModules" });
 
   const selectedServiceTypeLabel = useMemo(() => {
     const selectedValue = (selectedServiceRequestTypes || "").trim();
@@ -414,6 +427,37 @@ const GxpServiceRequestForm = ({
       clearErrors("applicationRoles");
     }
   }, [isSubmitted, isRolesInvalid, setError, clearErrors]);
+
+  /** The modules to pick from: the selected application's own, plus — on a saved request whose
+   * application is unchanged — any module it already names. */
+  const moduleOptions = useMemo<MultiSelectOption[]>(() => {
+    if (appDetails) {
+      return buildOptionsFromPairs(
+        appDetails.moduleIds,
+        appDetails.moduleNames
+      );
+    }
+    const saved = resolvedInitial as any;
+    return mergeUniqueOptions(
+      moduleOptionsFrom(saved?.modules),
+      moduleOptionsFrom(saved?.application?.applicationModules)
+    );
+  }, [appDetails, resolvedInitial]);
+  const isModulesInvalid =
+    moduleOptions.length > 0 && (selectedModules?.length ?? 0) === 0;
+
+  // Kept in sync live after the first submit attempt, as for the roles above.
+  useEffect(() => {
+    if (!isSubmitted) return;
+    if (isModulesInvalid) {
+      setError("applicationModules", {
+        type: "manual",
+        message: MODULE_REQUIRED
+      });
+    } else {
+      clearErrors("applicationModules");
+    }
+  }, [isSubmitted, isModulesInvalid, setError, clearErrors]);
 
   const selectedApplicationLocationLabel = useMemo(() => {
     const selectedAppId = normalizeMixedId(selectedApplication);
@@ -532,6 +576,13 @@ const GxpServiceRequestForm = ({
       return;
     }
     clearErrors("applicationRoles");
+    if (isModulesInvalid) {
+      setError("applicationModules", {
+        type: "manual",
+        message: MODULE_REQUIRED
+      });
+      return;
+    }
 
     // Sanitize comments here (not on keystroke) so spaces/blank lines are preserved while typing.
     const sanitized = {
@@ -571,8 +622,8 @@ const GxpServiceRequestForm = ({
     (async () => {
       try {
         // Only application-roles (editable field) and locations (name lookup)
-        // are eager-loaded now. The disabled env / assignment-group / workflow /
-        // module selects are display-only and get their labels from the SR
+        // are eager-loaded now. The disabled env / assignment-group / workflow
+        // selects are display-only and get their labels from the SR
         // detail's nested objects (resolvedInitial) and the fetched application
         // (appDetails) — see the *Seed builders below. This removes 4 redundant
         // list calls that fired on every form open.
@@ -733,7 +784,13 @@ const GxpServiceRequestForm = ({
               : "")
         );
         setValue("applicationWorkflow", details.workflowId);
-        setValue("applicationModules", details.moduleIds);
+        // Left for the user to pick; anything not in this application is dropped.
+        setValue(
+          "applicationModules",
+          (getValues("applicationModules") ?? []).filter((id) =>
+            details.moduleIds.includes(id)
+          )
+        );
         setValue(
           "applicationServiceRequestTypes",
           details.serviceTypeIds[0] ?? ""
@@ -766,6 +823,7 @@ const GxpServiceRequestForm = ({
       cancelled = true;
     };
   }, [
+    getValues,
     locationNameById,
     resolvedInitial,
     selectedApplication,
@@ -773,8 +831,8 @@ const GxpServiceRequestForm = ({
     toggleLoading
   ]);
 
-  // AsyncSelect seed options. The disabled fields (env/assignmentGroup/workflow/
-  // modules) are display-only; we seed their labels from the SR detail's nested
+  // AsyncSelect seed options. The disabled fields (env/assignmentGroup/
+  // workflow) are display-only; we seed their labels from the SR detail's nested
   // objects (resolvedInitial) and the fetched application (appDetails) — no
   // eager list load needed.
   const applicationSeed: AsyncOption[] | undefined = (() => {
@@ -849,23 +907,6 @@ const GxpServiceRequestForm = ({
           }
         ]
       : [])
-  ]);
-  const initialModuleSeed: AsyncOption[] = Array.isArray(ri?.modules)
-    ? ri.modules
-        .map((m: any) => ({
-          value: normalizeMixedId(m),
-          label:
-            (typeof m === "object" && (m?.moduleName ?? m?.name)) ||
-            normalizeMixedId(m)
-        }))
-        .filter((o: AsyncOption) => o.value)
-    : [];
-  const moduleSeed: AsyncOption[] = dedupeById([
-    ...initialModuleSeed,
-    ...(appDetails?.moduleIds ?? []).map((id, i) => ({
-      value: id,
-      label: appDetails?.moduleNames?.[i] || id
-    }))
   ]);
 
   return (
@@ -1073,19 +1114,24 @@ const GxpServiceRequestForm = ({
             )}
 
             <div>
-              <Label htmlFor="applicationModules">{t("gxpAppModules")}</Label>
+              <Label
+                htmlFor="applicationModules"
+                required={moduleOptions.length > 0}
+              >
+                {t("gxpAppModules")}
+              </Label>
               <Controller
                 name="applicationModules"
                 control={control}
                 render={({ field }) => (
-                  <AsyncSelect
-                    multi
-                    useOptions={useModuleOptions}
-                    value={field.value}
+                  <MultiSelect
+                    options={moduleOptions}
+                    label={t("select", { entity: t("gxpAppModules") })}
                     onChange={field.onChange}
-                    disabled
-                    placeholder={t("select", { entity: t("gxpAppModules") })}
-                    initialSelectedOptions={moduleSeed}
+                    defaultSelected={field.value}
+                    disabled={isReadOnly || !selectedApplication}
+                    error={errors.applicationModules?.message as string}
+                    countTooltipPlacement="right"
                   />
                 )}
               />

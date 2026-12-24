@@ -614,7 +614,7 @@ function BulkWorkspace<R extends { id: string }>({
   };
 
   return (
-    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[32rem] flex-col gap-3">
+    <div className="flex h-[calc(100dvh-var(--app-chrome-h))] min-h-[32rem] flex-col gap-3">
       {guardUnsaved ? (
         <UnsavedChangesGuard
           when={changedCells + extraChanges > 0 && !saving}

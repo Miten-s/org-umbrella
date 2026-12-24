@@ -142,6 +142,7 @@ const LimsRoleForm = ({
             <Label required>{t("limsRoleId")}</Label>
             <Input
               {...register("roleId")}
+              upperCase
               disabled={identityLocked}
               error={!!errors.roleId}
               hint={errors.roleId?.message}

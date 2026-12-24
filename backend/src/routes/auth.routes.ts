@@ -8,7 +8,9 @@ import {
   getUserDetail,
   getUsers,
   updateUser,
+  bulkCopyUsers,
   bulkDeleteUsers,
+  bulkRestoreUsers,
   bulkUpdateUsers
 } from "../controllers/user.controller";
 import { checkPermissions } from "../middlewares/permission.middleware";
@@ -18,7 +20,12 @@ import {
   validateDtoArray
 } from "../middlewares/validate-dto.middleware";
 import { CreateUserDTO, UpdateUserDto } from "../dtos/user.dto";
-import { BulkUpdateDto, IsValidParamsIdDto } from "../dtos/common.dto";
+import { adminAuditTrail } from "../controllers/admin-audit.controller";
+import {
+  BulkCreateDto,
+  BulkUpdateDto,
+  IsValidParamsIdDto
+} from "../dtos/common.dto";
 import { upload } from "../middlewares/multer.middleware";
 import { signInRateLimiter } from "../middlewares/rate-limit.middleware";
 
@@ -46,6 +53,14 @@ router.get(
   getUserById
 );
 
+router.get(
+  API_ROUTES.AUTH + API_ROUTES.USER + API_ROUTES.PARAMS + API_ROUTES.AUDIT,
+  authenticate,
+  checkPermissions(["VIEW:USER"]),
+  validateDto(IsValidParamsIdDto, "params"),
+  adminAuditTrail("user")
+);
+
 // Define a GET route for user logout.
 router.post(API_ROUTES.AUTH + API_ROUTES.LOGOUT, logout);
 
@@ -62,6 +77,23 @@ router.post(
   upload.single("signature"),
   validateDto(CreateUserDTO),
   createUser
+);
+
+// The Copy flow: every reviewed copy, saved together.
+router.post(
+  API_ROUTES.AUTH + API_ROUTES.USER + API_ROUTES.BULK_COPY,
+  authenticate,
+  checkPermissions(["CREATE:USER"]),
+  validateDto(BulkCreateDto),
+  validateDtoArray(CreateUserDTO, "records"),
+  bulkCopyUsers
+);
+
+router.post(
+  API_ROUTES.AUTH + API_ROUTES.USER + API_ROUTES.BULK_RESTORE,
+  authenticate,
+  checkPermissions(["UPDATE:USER"]),
+  bulkRestoreUsers
 );
 
 // Define a POST route for bulk deleting users.

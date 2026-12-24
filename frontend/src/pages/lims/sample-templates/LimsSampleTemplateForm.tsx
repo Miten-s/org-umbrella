@@ -17,6 +17,8 @@ import { useSampleTypeOptions } from "@/pages/lims/phrases/LimsPhrase.queries";
 import { useLimsSpecificationOptions } from "@/pages/lims/specifications/LimsSpecification.queries";
 import { useLimsLocationOptions } from "@/pages/lims/locations/LimsLocation.queries";
 import { useLimsGroupOptions } from "@/pages/lims/groups/LimsGroup.queries";
+import { useLimsInspectionPlanOptions } from "@/pages/lims/inspection-plans/LimsInspectionPlan.queries";
+import { useLimsStockBatchOptions } from "@/pages/lims/stock-batches/LimsStockBatch.queries";
 import SampleTestsPicker, {
   type PendingTemplate
 } from "@/pages/lims/samples/SampleTestsPicker";
@@ -118,11 +120,14 @@ const LimsSampleTemplateForm = ({
       name: initialData?.name ?? "",
       sampleName: initialData?.sampleName ?? "",
       idText: initialData?.idText ?? "",
+      inspectionPlan: initialData?.inspectionPlan?.id ?? "",
+      sopNumber: initialData?.sopNumber ?? "",
       sampleType: initialData?.sampleType?.id ?? "",
       project: initialData?.project?.id ?? "",
       specification: initialData?.specification?.id ?? "",
       location: initialData?.location?.id ?? "",
       group: initialData?.group?.id ?? "",
+      stockBatch: initialData?.stockBatch?.id ?? "",
       lotNumber: initialData?.lotNumber ?? "",
       serialNumber: initialData?.serialNumber ?? "",
       loginDate: initialData?.loginDate ?? "",
@@ -171,11 +176,13 @@ const LimsSampleTemplateForm = ({
   const [refLabels, setRefLabels] = useState<Record<string, string>>(() => {
     const labels: Record<string, string> = {};
     for (const key of [
+      "inspectionPlan",
       "sampleType",
       "project",
       "specification",
       "location",
-      "group"
+      "group",
+      "stockBatch"
     ] as const) {
       const name = initialData?.[key]?.name;
       if (name) labels[key] = name;
@@ -299,6 +306,7 @@ const LimsSampleTemplateForm = ({
       ) : (
         <Input
           {...register(name)}
+          upperCase={name === "sampleTemplateId"}
           disabled={
             isReadOnly || (name === "sampleTemplateId" && mode === "copy")
           }
@@ -351,6 +359,22 @@ const LimsSampleTemplateForm = ({
           <p className="px-1 text-sm text-gray-500 dark:text-gray-400">
             {t("limsGeneratedId")}
           </p>
+        );
+      case "inspectionPlan":
+        return select(
+          key,
+          label,
+          useLimsInspectionPlanOptions,
+          seedOne(initialData?.inspectionPlan),
+          true
+        );
+      case "stockBatch":
+        return select(
+          key,
+          label,
+          useLimsStockBatchOptions,
+          seedOne(initialData?.stockBatch),
+          true
         );
       case "sampleType":
         return select(

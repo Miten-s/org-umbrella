@@ -125,6 +125,7 @@ const LimsLotForm = ({
       <Label required={required}>{label}</Label>
       <Input
         {...register(name)}
+        upperCase={name === "lotId"}
         type={type}
         disabled={isReadOnly || forceDisabled}
         error={!!errors[name]}

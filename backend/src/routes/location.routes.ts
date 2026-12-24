@@ -10,6 +10,7 @@ import {
   bulkCopyLocations,
   bulkUpdateLocations
 } from "../controllers/location.controller";
+import { adminAuditTrail } from "../controllers/admin-audit.controller";
 import API_ROUTES from "../utils/routes";
 import {
   validateDto,
@@ -37,6 +38,13 @@ router.get(
   checkPermissions(["VIEW:LOCATION"]),
   validateDto(IsValidParamsIdDto, "params"),
   getLocationById
+);
+
+router.get(
+  API_ROUTES.LOCATIONS + API_ROUTES.PARAMS + API_ROUTES.AUDIT,
+  checkPermissions(["VIEW:LOCATION"]),
+  validateDto(IsValidParamsIdDto, "params"),
+  adminAuditTrail("location")
 );
 
 // ---------------------------------------------------------------------------------------- POST Requests ----------------------------------------------------------------------------------------

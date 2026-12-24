@@ -10,6 +10,7 @@ import {
   bulkCopyDepartments,
   bulkUpdateDepartments
 } from "../controllers/department.controller";
+import { adminAuditTrail } from "../controllers/admin-audit.controller";
 import API_ROUTES from "../utils/routes";
 import {
   validateDto,
@@ -41,6 +42,13 @@ router.get(
   checkPermissions(["VIEW:DEPARTMENT"]),
   validateDto(IsValidParamsIdDto, "params"),
   getDepartmentById
+);
+
+router.get(
+  API_ROUTES.DEPARTMENTS + API_ROUTES.PARAMS + API_ROUTES.AUDIT,
+  checkPermissions(["VIEW:DEPARTMENT"]),
+  validateDto(IsValidParamsIdDto, "params"),
+  adminAuditTrail("department")
 );
 
 // ---------------------------------------------------------------------------------------- POST Requests ----------------------------------------------------------------------------------------

@@ -15,6 +15,8 @@ const API_ROUTES = {
   HEALTH: "/health",
   USER: {
     ROOT: "/",
+    OPTIONS: "/options",
+    PLATFORM_USERS: "/platform-users",
     BY_ID: "/:id",
     ENABLE_BY_ID: "/enable/:id",
     DISABLE_BY_ID: "/disable/:id",

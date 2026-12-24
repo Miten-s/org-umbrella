@@ -128,6 +128,10 @@ export const getUserContext = async (
 
   // Super Admin has full access to every service without needing a lims_users row.
   const superAdmin = await platformSuperAdminStatus(platformUserId);
+  if (superAdmin === "inactive") {
+    await cache.del(graceKey(platformUserId));
+    return null;
+  }
   if (superAdmin === "unknown" && allowGrace) {
     // Only a Super Admin's grace copy is used here; anyone else resolves below.
     const grace = await cache.get<CachedContext>(graceKey(platformUserId));

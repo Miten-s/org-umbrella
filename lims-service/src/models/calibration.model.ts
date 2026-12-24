@@ -13,6 +13,8 @@ export interface ICalibration {
   calibrationTypeId?: string | null;
   statusId?: string | null;
   plan?: string | null;
+  /** Every N of `plan`: 3 + Monthly = every 3 months. */
+  planInterval?: number | null;
   planTime?: string | null;
   leadTimeValue?: number | null;
   leadTimeUnit?: string | null;
@@ -36,6 +38,7 @@ export class Calibration extends Model<ICalibration> implements ICalibration {
   public calibrationTypeId!: string | null;
   public statusId!: string | null;
   public plan!: string | null;
+  public planInterval!: number | null;
   public planTime!: string | null;
   public leadTimeValue!: number | null;
   public leadTimeUnit!: string | null;
@@ -81,6 +84,11 @@ Calibration.init(
     },
     statusId: { type: DataTypes.UUID, allowNull: true, field: "status_id" },
     plan: { type: DataTypes.STRING(50), allowNull: true },
+    planInterval: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: "plan_interval"
+    },
     planTime: {
       type: DataTypes.STRING(20),
       allowNull: true,

@@ -168,6 +168,7 @@ const LimsParameterForm = ({
             <Label required>{t("limsParameterId")}</Label>
             <Input
               {...register("parameterId")}
+              upperCase
               disabled={isReadOnly}
               error={!!errors.parameterId}
               hint={errors.parameterId?.message}

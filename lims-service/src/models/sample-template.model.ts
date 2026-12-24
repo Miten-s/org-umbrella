@@ -1,7 +1,7 @@
 import { Model, DataTypes } from "sequelize";
 import { sequelize } from "../configs/db.sequelize";
 
-/** Saved defaults for new Sample forms. Sample name/ID and Stock Batch are never templated. */
+/** Saved defaults for new Sample forms. */
 export interface ISampleTemplate {
   id?: string;
   sampleTemplateId: string;
@@ -12,6 +12,9 @@ export interface ISampleTemplate {
   sampleTypeId?: string | null;
   projectId?: string | null;
   specificationId?: string | null;
+  inspectionPlanId?: string | null;
+  sopNumber?: string | null;
+  stockBatchId?: string | null;
   locationId?: string | null;
   groupId?: string | null;
   lotNumber?: string | null;
@@ -40,6 +43,9 @@ export class SampleTemplate
   public sampleTypeId!: string | null;
   public projectId!: string | null;
   public specificationId!: string | null;
+  public inspectionPlanId!: string | null;
+  public sopNumber!: string | null;
+  public stockBatchId!: string | null;
   public locationId!: string | null;
   public groupId!: string | null;
   public lotNumber!: string | null;
@@ -86,6 +92,21 @@ SampleTemplate.init(
       type: DataTypes.UUID,
       allowNull: true,
       field: "specification_id"
+    },
+    inspectionPlanId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: "inspection_plan_id"
+    },
+    sopNumber: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+      field: "sop_number"
+    },
+    stockBatchId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: "stock_batch_id"
     },
     locationId: { type: DataTypes.UUID, allowNull: true, field: "location_id" },
     groupId: { type: DataTypes.UUID, allowNull: true, field: "group_id" },

@@ -24,7 +24,9 @@ const API_ROUTES = {
   BULK_DELETE: "/bulk-delete",
   BULK_DUPLICATE: "/bulk-duplicate",
   BULK_COPY: "/bulk-copy",
-  BULK_UPDATE: "/bulk-update"
+  BULK_UPDATE: "/bulk-update",
+  BULK_RESTORE: "/bulk-restore",
+  AUDIT: "/audit"
 };
 
 export default API_ROUTES;

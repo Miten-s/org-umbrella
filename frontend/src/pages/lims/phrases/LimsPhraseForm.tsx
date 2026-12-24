@@ -162,6 +162,7 @@ const LimsPhraseForm = ({
             <Label required>{t("limsPhraseCode")}</Label>
             <Input
               {...register("phrase")}
+              upperCase
               disabled={identityLocked}
               error={!!errors.phrase}
               hint={errors.phrase?.message}

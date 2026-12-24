@@ -92,10 +92,16 @@ const requestedGroup = (
   return undefined;
 };
 
-const toBackendInput = (raw: Record<string, any>) => {
+/** Same rule as every other ID: capital letters, unless it is the one already saved. */
+const roleCode = (value: string | null, saved?: string) =>
+  value && value.trim() !== saved ? value.trim().toUpperCase() : value;
+
+const toBackendInput = (raw: Record<string, any>, savedCode?: string) => {
   const codes = requestedCodes(raw);
   return {
-    ...(raw.roleId !== undefined ? { code: raw.roleId } : {}),
+    ...(raw.roleId !== undefined
+      ? { code: roleCode(raw.roleId, savedCode) }
+      : {}),
     ...(raw.name !== undefined ? { name: raw.name } : {}),
     ...(raw.description !== undefined ? { description: raw.description } : {}),
     ...(codes ? { permissions: codes.map(toBackendPermission) } : {})
@@ -260,7 +266,7 @@ const update = async (
 
   const role = await updateRole(
     id,
-    toBackendInput(raw),
+    toBackendInput(raw, existing.roleId),
     { id: ctx.actor.id },
     raw.changeReason
   );

@@ -258,7 +258,7 @@ const LimsEntityTemplateList = () => {
   );
 
   return (
-    <div className="flex flex-col lg:h-[calc(100dvh-132px)] lg:min-h-0">
+    <div className="flex flex-col lg:h-[calc(100dvh-var(--app-chrome-h))] lg:min-h-0">
       <DataTable<LimsEntityTemplate>
         table={table}
         columnDefs={columnDefs}

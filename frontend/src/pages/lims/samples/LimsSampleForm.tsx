@@ -331,9 +331,12 @@ const LimsSampleForm = ({
             control={control}
             disabled={isReadOnly}
             initial={initialData?.inspectionPlan}
+            label={labelOf("inspectionPlan", t("limsInspectionPlan"))}
           />
           <div className="min-w-0">
-            <Label required={false}>{t("approvalSopNumber")}</Label>
+            <Label required={false}>
+              {labelOf("sopNumber", t("approvalSopNumber"))}
+            </Label>
             <Input
               {...register("sopNumber")}
               disabled={isReadOnly}

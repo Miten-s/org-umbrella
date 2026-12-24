@@ -9,11 +9,13 @@ import { PaginationOptions } from "../utils/pagination.util";
 import { Op } from "sequelize";
 import { sequelize } from "../configs/db.sequelize";
 import { getSuperAdminUserIds } from "../utils/common.util";
+import { publishRbacInvalidation } from "./rbac-invalidation.publisher";
 
 const formatUser = (user: any) => {
   if (!user) return null;
   const json = user.toJSON ? user.toJSON() : { ...user };
   json._id = json.id;
+  json.isRemoved = Boolean(json.deletedAt);
 
   if (json.roles) {
     json.roles = json.roles.map((r: any) => ({
@@ -52,6 +54,50 @@ const formatUser = (user: any) => {
     };
   }
   return json;
+};
+
+/** Other services keep a user's access for a few minutes; a change of standing can't wait. */
+const announceAccessChange = (userIds: string[]) =>
+  Promise.all(
+    userIds.map((id) =>
+      publishRbacInvalidation({ scope: "user", platformUserId: id })
+    )
+  );
+
+/** A removed user keeps their email, so "already exists" alone would be baffling. */
+const assertEmailNotRemoved = async (email: unknown) => {
+  if (typeof email !== "string") return;
+  const existing = await User.findOne({
+    where: { email: email.trim().toLowerCase() },
+    attributes: ["id", "deletedAt"],
+    paranoid: false
+  });
+  if (!existing) return;
+  throw Object.assign(
+    new Error(
+      existing.deletedAt
+        ? "A removed user already has this email. Restore them from the Removed tab instead."
+        : "A user with this email already exists."
+    ),
+    { statusCode: 409 }
+  );
+};
+
+/** Form names → columns, shared by every way of saving a user. */
+const toUserColumns = (raw: Record<string, any>) => {
+  const { roles, ...data } = raw;
+  const move = (from: string, to: string) => {
+    if (data[from] === undefined) return;
+    const value = Array.isArray(data[from]) ? data[from][0] : data[from];
+    data[to] = value || null;
+    delete data[from];
+  };
+  move("department", "departmentId");
+  move("location", "locationId");
+  move("designation", "designationId");
+  move("manager", "managerId");
+  delete data.changeReason;
+  return { data, roles };
 };
 
 const assignDefaultRole = async (payload: Record<string, any>) => {
@@ -93,6 +139,9 @@ const getUsers = async (
     : filters.status
       ? [filters.status]
       : [];
+  // "removed" is its own list: everyone else only ever sees users who are still there.
+  const removed = statusValues.includes("removed");
+  if (removed) where.deletedAt = { [Op.ne]: null };
   const allowedStatus = statusValues.filter(
     (value) => value === "active" || value === "disabled"
   );
@@ -118,6 +167,7 @@ const getUsers = async (
 
   const { count: totalCount, rows: data } = await User.findAndCountAll({
     where,
+    paranoid: !removed,
     attributes: { exclude: ["password"] },
     distinct: true,
     offset: skip,
@@ -143,7 +193,7 @@ const getUsers = async (
         attributes: ["id", "designationName"]
       }
     ],
-    order: [["created_at", "DESC"]]
+    order: [[removed ? "deleted_at" : "created_at", "DESC"]]
   });
 
   return {
@@ -166,33 +216,13 @@ const createUser = async (req: Request) => {
   if (signature) {
     payload["signature"] = signature;
   }
+  await assertEmailNotRemoved(payload.email);
   await assignDefaultRole(payload);
-
-  const roles = payload.roles;
-  delete payload.roles;
-
-  if (payload.department) {
-    payload.departmentId = payload.department;
-    delete payload.department;
-  }
-  if (payload.location) {
-    payload.locationId = Array.isArray(payload.location)
-      ? payload.location[0]
-      : payload.location;
-    delete payload.location;
-  }
-  if (payload.designation) {
-    payload.designationId = payload.designation;
-    delete payload.designation;
-  }
-  if (payload.manager) {
-    payload.managerId = payload.manager;
-    delete payload.manager;
-  }
+  const { data, roles } = toUserColumns(payload);
 
   const t = await sequelize.transaction();
   try {
-    const user = await User.create(payload, { transaction: t });
+    const user = await User.create(data as any, { transaction: t });
     if (roles && roles.length > 0) {
       await (user as any).setRoles(roles, { transaction: t });
     }
@@ -239,37 +269,19 @@ const updateUser = async (req: Request) => {
   payload["modifiedBy"] = (req?.user as any)?.id || (req?.user as any)?._id;
   payload["modifiedOn"] = new Date();
 
-  const roles = payload.roles;
-  delete payload.roles;
-
-  if (payload.department !== undefined) {
-    payload.departmentId = payload.department;
-    delete payload.department;
-  }
-  if (payload.location !== undefined) {
-    payload.locationId = Array.isArray(payload.location)
-      ? payload.location[0]
-      : payload.location;
-    delete payload.location;
-  }
-  if (payload.designation !== undefined) {
-    payload.designationId = payload.designation;
-    delete payload.designation;
-  }
-  if (payload.manager !== undefined) {
-    payload.managerId = payload.manager;
-    delete payload.manager;
-  }
+  const { data, roles } = toUserColumns(payload);
 
   const t = await sequelize.transaction();
   try {
     const user = await User.findByPk(req.params.id as string);
     if (!user) throw new Error("User not found");
-    await user.update(payload, { transaction: t });
+    const statusBefore = user.status;
+    await user.update(data, { transaction: t });
     if (roles !== undefined) {
       await (user as any).setRoles(roles, { transaction: t });
     }
     await t.commit();
+    if (user.status !== statusBefore) await announceAccessChange([user.id]);
     return { success: true };
   } catch (error) {
     await t.rollback();
@@ -277,15 +289,9 @@ const updateUser = async (req: Request) => {
   }
 };
 
-const deleteUser = async (req: Request) => {
-  const user = await User.findByPk(req.params.id as string);
-  if (!user) return null;
-  await user.destroy();
-  return formatUser(user);
-};
-
-const getUserDetail = async (id: string) => {
+const getUserDetail = async (id: string, includeRemoved = false) => {
   const user = await User.findByPk(id, {
+    paranoid: !includeRemoved,
     attributes: { exclude: ["password"] },
     include: [
       {
@@ -312,15 +318,59 @@ const getUserDetail = async (id: string) => {
   return formatUser(user);
 };
 
-const bulkDeleteUsers = async (ids: string[], requestingUserId?: string) => {
+/** Removes or restores users in one transaction. A Super Admin and the caller's own account
+ * are left alone, as is anyone already in the wanted state. */
+const setUsersRemoved = async (
+  ids: string[],
+  removed: boolean,
+  requestingUserId?: string
+) => {
   const superAdminIds = await getSuperAdminUserIds();
-  const excluded = requestingUserId
-    ? [...superAdminIds, requestingUserId]
-    : superAdminIds;
-  const where: any = {
-    id: { [Op.in]: ids, [Op.notIn]: excluded }
-  };
-  return await User.destroy({ where });
+  const users = await User.findAll({
+    where: {
+      id: {
+        [Op.in]: ids,
+        [Op.notIn]: [...superAdminIds, requestingUserId ?? ""].filter(Boolean)
+      },
+      deletedAt: removed ? null : { [Op.ne]: null }
+    } as any,
+    paranoid: false
+  });
+
+  await sequelize.transaction(async (transaction) => {
+    for (const user of users) {
+      if (removed) await user.destroy({ transaction });
+      else await user.restore({ transaction });
+    }
+  });
+  await announceAccessChange(users.map((user) => user.id));
+  return users.length;
+};
+
+/** The Copy flow's save: every reviewed copy is created, or none is. */
+const bulkCopyUsers = async (records: Record<string, any>[], actor?: IUser) => {
+  const emails = records.map((r) => String(r.email).trim().toLowerCase());
+  if (new Set(emails).size !== emails.length) {
+    throw Object.assign(new Error("Each copied user needs their own email."), {
+      statusCode: 409
+    });
+  }
+  for (const email of emails) await assertEmailNotRemoved(email);
+
+  return sequelize.transaction(async (transaction) => {
+    const results: { id: string }[] = [];
+    for (const record of records) {
+      const payload = await assignDefaultRole({
+        ...record,
+        createdBy: actor?.id
+      });
+      const { data, roles } = toUserColumns(payload);
+      const user = await User.create(data as any, { transaction });
+      if (roles?.length) await (user as any).setRoles(roles, { transaction });
+      results.push({ id: user.id });
+    }
+    return results;
+  });
 };
 
 // Bulk Edit's batched save — only the records the reviewer actually reviewed and changed.
@@ -333,6 +383,7 @@ const bulkUpdateUsers = async (
   try {
     const results: { id: string; skipped?: boolean }[] = [];
     const superAdminIds = await getSuperAdminUserIds();
+    const statusChanged: string[] = [];
 
     for (const { id, payload } of updates) {
       const user = await User.findByPk(id, { transaction: t });
@@ -343,34 +394,15 @@ const bulkUpdateUsers = async (
         continue;
       }
 
-      const data = { ...payload };
-      const roles = data.roles;
-      delete data.roles;
-
-      if (data.department !== undefined) {
-        data.departmentId = data.department;
-        delete data.department;
-      }
-      if (data.location !== undefined) {
-        data.locationId = Array.isArray(data.location)
-          ? data.location[0]
-          : data.location;
-        delete data.location;
-      }
-      if (data.designation !== undefined) {
-        data.designationId = data.designation;
-        delete data.designation;
-      }
-      if (data.manager !== undefined) {
-        data.managerId = data.manager;
-        delete data.manager;
-      }
+      const { data, roles } = toUserColumns(payload);
 
       data.modifiedBy =
         (requestingUser as any)?.id || (requestingUser as any)?._id;
       data.modifiedOn = new Date();
 
+      const statusBefore = user.status;
       await user.update(data, { transaction: t });
+      if (user.status !== statusBefore) statusChanged.push(id);
       if (roles !== undefined) {
         await (user as any).setRoles(roles, { transaction: t });
       }
@@ -378,6 +410,7 @@ const bulkUpdateUsers = async (
     }
 
     await t.commit();
+    await announceAccessChange(statusChanged);
     return results;
   } catch (error) {
     await t.rollback();
@@ -389,8 +422,8 @@ export default {
   getUsers,
   createUser,
   updateUser,
-  deleteUser,
   getUserDetail,
-  bulkDeleteUsers,
+  setUsersRemoved,
+  bulkCopyUsers,
   bulkUpdateUsers
 };

@@ -49,8 +49,10 @@ const reject = (message: string) =>
 const nameColumnsOf = (key: string) =>
   ENTITY_TABLES[key]?.nameColumns ?? LOOKUP_NAMES[key];
 
+/** "Written ID · Name" — the ID always first, whichever column the records are sorted by. */
 const labelOf = (row: Record<string, any>, columns: string[]) =>
-  columns
+  [...columns]
+    .sort((a, b) => Number(/Id$/.test(b)) - Number(/Id$/.test(a)))
     .map((column) => row[column])
     .filter(Boolean)
     .join(" · ");

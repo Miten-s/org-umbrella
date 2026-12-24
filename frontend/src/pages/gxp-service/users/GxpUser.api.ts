@@ -1,5 +1,9 @@
 import gxpApi from "@/utils/gxp.axios.interceptor";
-import { buildServerParams, toListResult } from "@/lib/query/listAdapter";
+import {
+  buildServerParams,
+  toListResult,
+  toOptionsPage
+} from "@/lib/query/listAdapter";
 import { bulkSelectionToBody, type BulkSelection } from "@/lib/query/listTypes";
 import type { ServerListParams } from "@/lib/query/listTypes";
 import type { GxpUser, GxpUserPayload, GxpUserRole } from "./GxpUser.types";
@@ -62,30 +66,37 @@ export const fetchGxpUserById = async (
   };
 };
 
-/** Every platform userId already mapped to a GXP user, active OR disabled — included on
- * purpose, since the backend has no uniqueness check scoped to active rows either. */
-export const fetchLinkedPlatformUserIds = async (
-  signal?: AbortSignal
-): Promise<Set<string>> => {
-  const limit = 500;
-  const ids = new Set<string>();
-  let page = 1;
-  let totalPages = 1;
-  do {
-    const params: ServerListParams = { page, limit };
-    const response = await gxpApi.get(ROUTE, {
-      params: { ...buildServerParams(params), includeDisabled: true },
+interface UserOptionRow extends Record<string, unknown> {
+  id: string;
+  name: string;
+}
+
+const userOptionsFetcher =
+  (path: string) =>
+  async (args: { search: string; page: number }, signal?: AbortSignal) => {
+    const params: ServerListParams = {
+      page: args.page,
+      limit: 20,
+      search: args.search || undefined
+    };
+    const response = await gxpApi.get(`${ROUTE}/${path}`, {
+      params: buildServerParams(params),
       signal
     });
-    const result = toListResult<GxpUser>(response.data, params, DATA_KEYS);
-    result.rows.forEach((row: any) => {
-      if (row.user?.id) ids.add(row.user.id);
-    });
-    totalPages = result.totalPages;
-    page += 1;
-  } while (page <= totalPages);
-  return ids;
-};
+    return toOptionsPage<UserOptionRow>(
+      response.data,
+      params,
+      (row) => row.name,
+      ["users"]
+    );
+  };
+
+/** Active GXP users, keyed by platform user id — who can be named on a GXP record. */
+export const fetchGxpPortalUserOptions = userOptionsFetcher("options");
+
+/** Active platform users with no GXP user record yet, enabled or not. */
+export const fetchAvailablePlatformUserOptions =
+  userOptionsFetcher("platform-users");
 
 export const createGxpUser = async (payload: GxpUserPayload) => {
   const response = await gxpApi.post(ROUTE, payload);

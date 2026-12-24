@@ -14,6 +14,8 @@ interface Props<T extends FieldValues> {
   name?: Path<T>;
   disabled?: boolean;
   initial?: { id: string; inspectionId?: string; name?: string } | null;
+  /** The name a Sample Template gave this field. */
+  label?: string;
 }
 
 /** Attaching a plan starts its approval on save; leaving it empty gives the no-plan status. */
@@ -21,12 +23,13 @@ function InspectionPlanField<T extends FieldValues>({
   control,
   name = "inspectionPlan" as Path<T>,
   disabled,
-  initial
+  initial,
+  label
 }: Props<T>) {
   const { t } = useTranslation();
   return (
     <div className="min-w-0">
-      <Label required={false}>{t("limsInspectionPlan")}</Label>
+      <Label required={false}>{label ?? t("limsInspectionPlan")}</Label>
       <Controller
         name={name}
         control={control}

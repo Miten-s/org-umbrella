@@ -5,6 +5,13 @@ export interface LimsRef {
   name?: string;
 }
 
+/** A Test Template to run for this calibration. */
+export interface LimsCalibrationTestRow {
+  analysisId: string;
+  sortOrder?: number | null;
+  analysis?: { id: string; analysisId?: string; name?: string } | null;
+}
+
 export interface LimsCalibration {
   id: string;
   /** @deprecated compatibility shim — read `id`. */
@@ -14,7 +21,9 @@ export interface LimsCalibration {
   instrument?: LimsRef | null;
   calibrationType?: LimsRef | null;
   status?: LimsRef | null;
+  /** How often it falls due: every `planInterval` × `plan` (Daily, Weekly, …). */
   plan?: string;
+  planInterval?: number | null;
   planTime?: string;
   leadTimeValue?: number | string;
   leadTimeUnit?: string;
@@ -23,6 +32,7 @@ export interface LimsCalibration {
   lastMaintenanceDate?: string;
   nextMaintenanceDate?: string;
   autoLogin?: boolean;
+  tests?: LimsCalibrationTestRow[];
   isRemoved?: boolean;
   modifiedOn?: string | null;
   modifiedBy?: string | null;
@@ -34,7 +44,9 @@ export interface LimsCalibrationPayload {
   instrument?: string;
   calibrationType?: string;
   status?: string;
+  /** How often it falls due: every `planInterval` × `plan` (Daily, Weekly, …). */
   plan?: string;
+  planInterval?: number | null;
   planTime?: string;
   leadTimeValue?: number | string;
   leadTimeUnit?: string;
@@ -43,5 +55,6 @@ export interface LimsCalibrationPayload {
   lastMaintenanceDate?: string;
   nextMaintenanceDate?: string;
   autoLogin?: boolean;
+  tests?: { analysisId: string; sortOrder: number }[];
   changeReason?: string;
 }

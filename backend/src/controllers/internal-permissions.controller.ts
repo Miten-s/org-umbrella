@@ -24,8 +24,10 @@ export const getPermissionsForUser = asyncHandler(
       ]
     });
 
-    if (!user) {
-      res.status(404).json({ error: "User not found" });
+    // Removed and inactive accounts hold nothing, whatever roles are still on file. Said
+    // outright rather than as an error, which callers would take for an outage.
+    if (!user || user.status === "disabled") {
+      res.status(200).json({ userId, active: false, permissions: [] });
       return;
     }
 
@@ -36,7 +38,9 @@ export const getPermissionsForUser = asyncHandler(
       }
     }
 
-    res.status(200).json({ userId, permissions: [...permissions] });
+    res
+      .status(200)
+      .json({ userId, active: true, permissions: [...permissions] });
   }
 );
 

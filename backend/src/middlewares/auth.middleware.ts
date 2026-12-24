@@ -5,6 +5,7 @@ import { IUser, User } from "../models/user.model";
 import { Role } from "../models/role.model";
 import { Permission } from "../models/permission.model";
 import API_ROUTES from "../utils/routes";
+import { CUSTOM_MESSAGES } from "../utils/common.util";
 
 export const authenticate = async (
   req: Request,
@@ -49,6 +50,12 @@ export const authenticate = async (
 
     if (!fetchedUser) {
       res.status(404).json({ error: "User not found" });
+      return;
+    }
+
+    // A token issued before the account was made inactive stops working at once.
+    if (fetchedUser.status === "disabled") {
+      res.status(401).json({ message: CUSTOM_MESSAGES.ACCOUNT_INACTIVE });
       return;
     }
 

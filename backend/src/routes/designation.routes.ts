@@ -10,6 +10,7 @@ import {
   bulkCopyDesignations,
   bulkUpdateDesignations
 } from "../controllers/designation.controller";
+import { adminAuditTrail } from "../controllers/admin-audit.controller";
 import API_ROUTES from "../utils/routes";
 import {
   BulkCreateDto,
@@ -41,6 +42,13 @@ router.get(
   checkPermissions(["VIEW:DESIGNATION"]),
   validateDto(IsValidParamsIdDto, "params"),
   getDesignationByName
+);
+
+router.get(
+  API_ROUTES.DESIGNATION + API_ROUTES.PARAMS + API_ROUTES.AUDIT,
+  checkPermissions(["VIEW:DESIGNATION"]),
+  validateDto(IsValidParamsIdDto, "params"),
+  adminAuditTrail("designation")
 );
 
 // ---------------------------------------------------------------------------------------- POST Requests ----------------------------------------------------------------------------------------

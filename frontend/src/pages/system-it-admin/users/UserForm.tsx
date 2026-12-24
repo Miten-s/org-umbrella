@@ -22,7 +22,9 @@ import { useDepartmentOptions } from "@/pages/system-it-admin/departments/Depart
 import { useDesignationOptions } from "@/pages/system-it-admin/designations/Designation.queries";
 import type { AsyncOption } from "@/lib/query/listTypes";
 
-export type UserFormMode = "create" | "edit" | "view" | "bulk-edit";
+/** "copy" starts a new user from an existing one: what describes the job (type, location,
+ * designation, department) is kept, what identifies the person is left blank. */
+export type UserFormMode = "create" | "edit" | "view" | "copy" | "bulk-edit";
 
 interface UserFormProps {
   mode?: UserFormMode;
@@ -73,23 +75,27 @@ const UserForm = ({
 }: UserFormProps) => {
   const { t } = useTranslation();
   const isReadOnly = mode === "view";
+  const isCopy = mode === "copy";
+  /** The saved user this form is about — none when creating, by copy or from scratch. */
+  const saved = isCopy ? null : initialData;
   const [showSignature, setShowSignature] = useState(false);
   const signatureRef = useRef<SignatureCanvas | null>(null);
 
   const initialValues: UserFormValues = {
-    fullName: initialData?.fullName || initialData?.name || "",
-    email: initialData?.email || "",
-    mobileNumber: initialData?.phone || "",
+    fullName: saved?.fullName || saved?.name || "",
+    email: saved?.email || "",
+    mobileNumber: saved?.phone || "",
     locationGroup: initialData?.location?.id || "",
     designation: initialData?.designation?.id || "",
     department: initialData?.department?.id || "",
     description: initialData?.description || "",
-    status: initialData?.status === "active",
+    // A new user can sign in unless someone switches them off: inactive accounts cannot.
+    status: initialData ? initialData.status === "active" : true,
     password: "",
     confirmPassword: "",
     modifiable: initialData?.modifiable ?? false,
-    trainingCompleted: initialData?.trainingCompleted ?? false,
-    signature: initialData?.signature || "",
+    trainingCompleted: saved?.trainingCompleted ?? false,
+    signature: saved?.signature || "",
     userType: initialData?.userType || UserTypes.ADMIN
   };
 
@@ -101,7 +107,7 @@ const UserForm = ({
     watch,
     formState: { errors, isSubmitting }
   } = useForm<UserFormValues>({
-    resolver: zodResolver(getUserSchema(!!initialData)),
+    resolver: zodResolver(getUserSchema(!!saved)),
     defaultValues: initialValues
   });
 
@@ -115,7 +121,7 @@ const UserForm = ({
     { label: "Symbols (!@#$%^&*)", ok: /[!@#$%^&*]/.test(passwordValue) },
     { label: "Minimum 8 characters", ok: passwordValue.length >= 8 }
   ];
-  const signatureUrl = getImageUrl(initialData?.signature);
+  const signatureUrl = getImageUrl(saved?.signature);
 
   const handleClearSignature = () => {
     signatureRef.current?.clear();
@@ -145,7 +151,7 @@ const UserForm = ({
       status: data.status ? "active" : "disabled"
     };
 
-    if (!initialData && data.password) payload.password = data.password;
+    if (!saved && data.password) payload.password = data.password;
 
     if (data.userType !== UserTypes.ADMIN) {
       payload.phone = data.mobileNumber;
@@ -171,9 +177,11 @@ const UserForm = ({
         <h2 className="text-xl font-semibold">
           {isReadOnly
             ? t("view", { entity: t("user") })
-            : initialData
-              ? `${t("update", { entity: t("user") })}${stepLabel ?? ""}`
-              : t("create", { entity: t("user") })}
+            : isCopy
+              ? `${t("copyEntity", { entity: t("user") })}${stepLabel ?? ""}`
+              : saved
+                ? `${t("update", { entity: t("user") })}${stepLabel ?? ""}`
+                : t("create", { entity: t("user") })}
         </h2>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -224,7 +232,7 @@ const UserForm = ({
               {...register("email", {
                 setValueAs: (v) => (typeof v === "string" ? v.toLowerCase() : v)
               })}
-              disabled={isReadOnly || !!initialData}
+              disabled={isReadOnly || !!saved}
               error={!!errors.email}
               hint={errors.email?.message as string}
               maxLength={30}
@@ -232,17 +240,17 @@ const UserForm = ({
           </div>
 
           <div>
-            <Label required={!initialData}>{t("password")}</Label>
+            <Label required={!saved}>{t("password")}</Label>
             <Input
               type="password"
               autoComplete="new-password"
-              disabled={isReadOnly || !!initialData}
+              disabled={isReadOnly || !!saved}
               {...register("password")}
               error={!!errors.password}
               hint={errors.password?.message as string}
               maxLength={20}
             />
-            {!initialData && !isReadOnly && (
+            {!saved && !isReadOnly && (
               <div className="mt-2 space-y-1 text-xs text-gray-600 dark:text-gray-300">
                 {passwordChecks.map((item) => (
                   <div key={item.label} className="flex items-center gap-2">
@@ -265,11 +273,11 @@ const UserForm = ({
           </div>
 
           <div>
-            <Label required={!initialData}>{t("confirmPassword")}</Label>
+            <Label required={!saved}>{t("confirmPassword")}</Label>
             <Input
               type="password"
               autoComplete="new-password"
-              disabled={isReadOnly || !!initialData}
+              disabled={isReadOnly || !!saved}
               {...register("confirmPassword")}
               error={!!errors.confirmPassword}
               hint={errors.confirmPassword?.message as string}
@@ -436,54 +444,59 @@ const UserForm = ({
                 />
               </div>
 
-              <div className="md:col-span-2">
-                <div className="mb-2 flex items-center gap-2">
-                  <Checkbox
-                    checked={showSignature}
-                    disabled={isReadOnly}
-                    onChange={(value) => setShowSignature(value)}
-                    label={signatureUrl ? "Replace Signature" : "Add Signature"}
-                  />
-                </div>
-
-                {signatureUrl && (
-                  <div className="mb-4">
-                    <Label>Signature</Label>
-                    <div className="rounded-xl border bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-                      <img
-                        src={signatureUrl}
-                        alt="Signature"
-                        className="h-[120px] w-full max-w-[520px] object-contain"
-                      />
-                    </div>
+              {/* Copies are saved as one batch without files; a signature is added on Edit. */}
+              {!isCopy && (
+                <div className="md:col-span-2">
+                  <div className="mb-2 flex items-center gap-2">
+                    <Checkbox
+                      checked={showSignature}
+                      disabled={isReadOnly}
+                      onChange={(value) => setShowSignature(value)}
+                      label={
+                        signatureUrl ? "Replace Signature" : "Add Signature"
+                      }
+                    />
                   </div>
-                )}
 
-                {showSignature && (
-                  <div className="mt-4">
-                    <Label required>Signature</Label>
-                    <div className="rounded-xl border bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-                      <div className="h-[200px] w-full rounded-lg bg-gray-100 dark:bg-gray-700">
-                        <SignatureCanvas
-                          ref={signatureRef}
-                          canvasProps={{ className: "w-full h-full" }}
-                          penColor="black"
+                  {signatureUrl && (
+                    <div className="mb-4">
+                      <Label>Signature</Label>
+                      <div className="rounded-xl border bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                        <img
+                          src={signatureUrl}
+                          alt="Signature"
+                          className="h-[120px] w-full max-w-[520px] object-contain"
                         />
                       </div>
-                      <div className="mt-4 flex justify-end gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={isReadOnly}
-                          onClick={handleClearSignature}
-                        >
-                          Clear
-                        </Button>
+                    </div>
+                  )}
+
+                  {showSignature && (
+                    <div className="mt-4">
+                      <Label required>Signature</Label>
+                      <div className="rounded-xl border bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                        <div className="h-[200px] w-full rounded-lg bg-gray-100 dark:bg-gray-700">
+                          <SignatureCanvas
+                            ref={signatureRef}
+                            canvasProps={{ className: "w-full h-full" }}
+                            penColor="black"
+                          />
+                        </div>
+                        <div className="mt-4 flex justify-end gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={isReadOnly}
+                            onClick={handleClearSignature}
+                          >
+                            Clear
+                          </Button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
             </>
           )}
         </div>

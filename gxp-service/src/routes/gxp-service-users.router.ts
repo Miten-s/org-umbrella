@@ -7,7 +7,9 @@ import {
   disableUser,
   enableUser,
   getAllUsers,
+  getPlatformUsers,
   getUserById,
+  getUserOptions,
   updateUser,
   bulkCopyUsers,
   bulkUpdateUsers,
@@ -23,7 +25,10 @@ import {
   BulkUpdateDto,
   BulkOperationDto
 } from "../dtos/common.dto";
-import { authorize } from "../middlewares/authorize.middleware";
+import {
+  authorize,
+  requireGxpAccess
+} from "../middlewares/authorize.middleware";
 import {
   preventSelfModification,
   preventRoleEscalation
@@ -50,6 +55,9 @@ const selfFromBulkUpdates = preventSelfModification((req) =>
 // ---------------------------------------------------------------------------------------- GET Requests ----------------------------------------------------------------------------------------
 
 router.get(API_ROUTES.USER.ROOT, can("VIEW"), getAllUsers);
+// Both before BY_ID, which would otherwise read their names as an id.
+router.get(API_ROUTES.USER.OPTIONS, requireGxpAccess, getUserOptions);
+router.get(API_ROUTES.USER.PLATFORM_USERS, can("CREATE"), getPlatformUsers);
 router.get(API_ROUTES.USER.BY_ID, can("VIEW"), getUserById);
 
 // ---------------------------------------------------------------------------------------- POST Requests ----------------------------------------------------------------------------------------

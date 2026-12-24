@@ -23,6 +23,8 @@ export const PERMISSIONS_BREAKER_OPTIONS = {
 export interface PermissionsFetchResult {
   ok: boolean;
   permissions: string[];
+  /** false only when backend says the account is inactive or removed. */
+  active?: boolean;
 }
 
 const FAILURE: PermissionsFetchResult = { ok: false, permissions: [] };
@@ -43,8 +45,15 @@ const requestPermissions = async (
     );
   }
 
-  const body = (await response.json()) as { permissions?: string[] };
-  return { ok: true, permissions: body.permissions ?? [] };
+  const body = (await response.json()) as {
+    permissions?: string[];
+    active?: boolean;
+  };
+  return {
+    ok: true,
+    permissions: body.permissions ?? [],
+    ...(body.active === false ? { active: false } : {})
+  };
 };
 
 /** Exported so tests can build one with a short resetTimeout and observe the real

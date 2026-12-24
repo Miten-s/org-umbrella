@@ -2,6 +2,11 @@ import { toast } from "@/lib/toast";
 import axios, { AxiosError, AxiosRequestConfig, AxiosResponse } from "axios";
 import { AUTH_TOKEN_KEY } from "./common.constants";
 import { getErrorMessage } from "./error.utils";
+import {
+  ACCOUNT_INACTIVE_MESSAGE,
+  endInactiveSession,
+  hasStoredToken
+} from "./inactiveSession";
 
 // Exported so `getImageUrl` (utils.service.ts) derives attachment URLs from
 // this same value instead of re-declaring it — one env var to change for a
@@ -87,6 +92,16 @@ api.interceptors.response.use(
       } finally {
         isRefreshing = false;
       }
+    }
+
+    if (
+      error.response?.status === 401 &&
+      (error.response.data as { message?: string })?.message ===
+        ACCOUNT_INACTIVE_MESSAGE &&
+      hasStoredToken()
+    ) {
+      endInactiveSession();
+      return Promise.reject(error);
     }
 
     // No token just means "not signed in yet" — the sign-in redirect handles it.

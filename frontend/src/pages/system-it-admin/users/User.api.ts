@@ -98,17 +98,29 @@ export const updateUser = async (
   return response.data;
 };
 
-export const deleteUser = async (id: string) => {
-  const response = await api.delete(`${ROUTE}/${id}`);
+export const bulkRemoveUser = async (
+  selection: BulkSelection,
+  changeReason?: string
+) => {
+  const response = await api.post(`${ROUTE}/bulk-delete`, {
+    ...bulkSelectionToBody(selection),
+    changeReason
+  });
   return response.data;
 };
 
-export const bulkDeleteUser = async (selection: BulkSelection) => {
-  const response = await api.post(
-    `${ROUTE}/bulk-delete`,
-    bulkSelectionToBody(selection)
-  );
+export const bulkRestoreUser = async (ids: string[], changeReason?: string) => {
+  const response = await api.post(`${ROUTE}/bulk-restore`, {
+    ids,
+    changeReason
+  });
   return response.data;
+};
+
+/** The Copy flow's one save: every reviewed copy together, all or nothing. */
+export const bulkCopyUser = async (records: Record<string, unknown>[]) => {
+  const response = await api.post(`${ROUTE}/bulk-copy`, { records });
+  return response.data as { message: string; count: number };
 };
 
 /** Full-detail fetch for the Bulk Edit/View review steppers. */

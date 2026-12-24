@@ -341,7 +341,7 @@ export const RowActionsCell = <T extends object>({
       })}
 
       {menuActions.length ? (
-        <div className="relative overflow-visible">
+        <div className="relative flex overflow-visible">
           <button
             ref={triggerRef}
             type="button"

@@ -177,6 +177,7 @@ const LimsEntityTemplateForm = ({
             <Label>{t("limsEntityTemplateId")}</Label>
             <Input
               {...register("entityTemplateId")}
+              upperCase
               placeholder={t("limsAutoAssigned")}
               disabled={isReadOnly || mode === "copy"}
               error={!!errors.entityTemplateId}

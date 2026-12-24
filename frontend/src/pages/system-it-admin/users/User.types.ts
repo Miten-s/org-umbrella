@@ -41,6 +41,8 @@ export interface User {
   modifiable?: boolean;
   trainingCompleted?: boolean;
   signature?: string;
+  /** Removed users keep their record and can be restored. */
+  isRemoved?: boolean;
   roles: UserRole[];
   location?: LocationRef;
   department?: DepartmentRef;

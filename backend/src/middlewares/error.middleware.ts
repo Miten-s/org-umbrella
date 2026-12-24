@@ -1,10 +1,12 @@
 import { Request, Response, NextFunction } from "express";
+import type { IUser } from "../models/user.model";
 import {
   convertMongooseError,
   CUSTOM_MESSAGES,
   getMessage
 } from "../utils/common.util";
 import ENV from "../utils/environment";
+import { actorContext } from "../configs/actor-context";
 
 interface CustomError extends Error {
   statusCode?: number;
@@ -110,7 +112,17 @@ export const errorHandler = (
 const asyncHandler =
   (fn: (req: Request, res: Response, next: NextFunction) => Promise<any>) =>
   async (req: Request, res: Response, next: NextFunction) => {
-    Promise.resolve(fn(req, res, next)).catch(next);
+    // Set here, after body parsing and uploads, which would otherwise lose the context.
+    const reason = req.body?.changeReason;
+    actorContext.run(
+      {
+        actor: req.user as IUser | undefined,
+        reason: typeof reason === "string" ? reason.trim() || null : null
+      },
+      () => {
+        Promise.resolve(fn(req, res, next)).catch(next);
+      }
+    );
   };
 
 export default asyncHandler;

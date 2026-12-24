@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/lib/toast";
 import { useLimsRecordById } from "@/hooks/useLimsRecordById";
-import { useUserOptions } from "@/pages/system-it-admin/users/User.queries";
+import { useAsyncOptions } from "@/hooks/useAsyncOptions";
 import type {
   BulkSelection,
   ListResult,
@@ -15,8 +15,9 @@ import {
   createGxpUser,
   disableGxpUser,
   enableGxpUser,
+  fetchAvailablePlatformUserOptions,
+  fetchGxpPortalUserOptions,
   fetchGxpUserById,
-  fetchLinkedPlatformUserIds,
   updateGxpUser
 } from "./GxpUser.api";
 import type { GxpUser, GxpUserPayload } from "./GxpUser.types";
@@ -34,30 +35,27 @@ export const useGxpUserById = (id?: string, enabled = true) =>
     enabled
   });
 
-/** The user picker on Copy — every other platform-user picker in this module
- * (Create/Edit) reuses `useUserOptions` unfiltered; Copy's whole point is
- * assigning the same roles to a DIFFERENT person, so it hides anyone already
- * linked to a GXP user record instead of surfacing a raw "already exists" error. */
-export const useAvailablePlatformUserOptions = (args: {
+interface OptionsArgs {
   search: string;
   enabled?: boolean;
   selectedValues?: string[];
-}) => {
-  const base = useUserOptions(args);
-  const linked = useQuery({
-    queryKey: [...gxpUserKeys.all, "linked-platform-ids"],
-    queryFn: ({ signal }) => fetchLinkedPlatformUserIds(signal),
-    enabled: args.enabled !== false,
-    staleTime: 30_000
+}
+
+/** People to name on a GXP record (manager, member, owner): GXP users only. */
+export const useGxpPortalUserOptions = (args: OptionsArgs) =>
+  useAsyncOptions({
+    queryKey: [...gxpUserKeys.all, "options"],
+    fetchPage: fetchGxpPortalUserOptions,
+    ...args
   });
 
-  const excluded = linked.data;
-  if (!excluded?.size) return base;
-  return {
-    ...base,
-    options: base.options.filter((option) => !excluded.has(option.value))
-  };
-};
+/** People who can still be made a GXP user: anyone already linked is left out. */
+export const useAvailablePlatformUserOptions = (args: OptionsArgs) =>
+  useAsyncOptions({
+    queryKey: [...gxpUserKeys.all, "platform-users"],
+    fetchPage: fetchAvailablePlatformUserOptions,
+    ...args
+  });
 
 const useInvalidate = () => {
   const queryClient = useQueryClient();

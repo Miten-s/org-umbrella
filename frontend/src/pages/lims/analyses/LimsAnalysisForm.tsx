@@ -151,6 +151,7 @@ const LimsAnalysisForm = ({
       <Label required={required}>{label}</Label>
       <Input
         {...register(name)}
+        upperCase={name === "analysisId"}
         type={type}
         disabled={isReadOnly || forceDisabled}
         error={!!errors[name]}
